@@ -7,6 +7,9 @@ import { CreateCommandExecutionDto } from 'src/modules/workbench/dto/create-comm
 import { getBlockingCommands, getUnsupportedCommands } from 'src/utils/cli-helper';
 import { CliCommandNotSupportedError } from 'src/modules/cli/constants/errors';
 import ERROR_MESSAGES from 'src/constants/error-messages';
+import { ShortCommandExecution } from 'src/modules/workbench/models/short-command-execution';
+import { CommandExecutionStatus } from 'src/modules/cli/dto/cli.dto';
+import { CommandExecutionResult } from 'src/modules/workbench/models/command-execution-result';
 
 @Injectable()
 export class WorkbenchService {
@@ -25,15 +28,30 @@ export class WorkbenchService {
     clientOptions: IFindRedisClientInstanceByOptions,
     dto: CreateCommandExecutionDto,
   ): Promise<CommandExecution> {
-    this.checkUnsupportedCommands(dto.command);
+    try {
+      this.checkUnsupportedCommands(dto.command);
 
-    const result = await this.commandsExecutor.sendCommand(clientOptions, dto);
+      const result = await this.commandsExecutor.sendCommand(clientOptions, dto);
 
-    return await this.commandExecutionProvider.create({
-      ...dto,
-      databaseId: clientOptions.instanceId,
-      result,
-    });
+      return await this.commandExecutionProvider.create({
+        ...dto,
+        databaseId: clientOptions.instanceId,
+        result,
+      });
+    } catch (error) {
+      if (error instanceof CliCommandNotSupportedError) {
+        return new CommandExecution({
+          ...dto,
+          databaseId: clientOptions.instanceId,
+          result: [new CommandExecutionResult({
+            response: error.message,
+            status: CommandExecutionStatus.Fail,
+          })],
+        });
+      }
+
+      throw error;
+    }
   }
 
   /**
@@ -41,7 +59,7 @@ export class WorkbenchService {
    *
    * @param databaseId
    */
-  async listCommandExecutions(databaseId: string): Promise<CommandExecution[]> {
+  async listCommandExecutions(databaseId: string): Promise<ShortCommandExecution[]> {
     return this.commandExecutionProvider.getList(databaseId);
   }
 
