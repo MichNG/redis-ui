@@ -52,16 +52,17 @@ import SearchKeyList from '../search-key-list'
 import styles from './styles.module.scss'
 
 export interface Props {
+  withoutHeader?: boolean;
   keysState: IKeyListPropTypes;
   loading: boolean;
   selectKey: ({ rowData }: { rowData: any }) => void;
-  loadMoreItems: ({ startIndex, stopIndex }: { startIndex: number; stopIndex: number }) => void;
+  loadMoreItems?: ({ startIndex, stopIndex }: { startIndex: number; stopIndex: number }) => void;
   handleAddKeyPanel: (value: boolean) => void;
 }
 
 const KeyList = (props: Props) => {
   let wheelTimer = 0
-  const { selectKey, loadMoreItems, loading, keysState, handleAddKeyPanel } = props
+  const { selectKey, loadMoreItems, loading, keysState, handleAddKeyPanel, withoutHeader } = props
 
   const [lastRefreshMessage, setLastRefreshMessage] = useState('')
 
@@ -126,7 +127,7 @@ const KeyList = (props: Props) => {
     ) {
       clearTimeout(wheelTimer)
       wheelTimer = window.setTimeout(() => {
-        loadMoreItems({ stopIndex: SCAN_COUNT_DEFAULT, startIndex: 1 })
+        loadMoreItems?.({ stopIndex: SCAN_COUNT_DEFAULT, startIndex: 1 })
       }, 100)
     }
   }
@@ -281,35 +282,37 @@ const KeyList = (props: Props) => {
   return (
     <div className={styles.page}>
       <div className={styles.content}>
-        <div className={styles.header}>
-          <FilterKeyType />
-          <SearchKeyList />
-          <div className={styles.refresh}>
-            <EuiToolTip
-              title="Last Refresh"
-              className={styles.tooltip}
-              position="top"
-              content={lastRefreshMessage}
-            >
-              <EuiButtonIcon
-                iconType="refresh"
-                color="primary"
-                disabled={loading}
-                onClick={handleRefreshKeys}
-                onMouseEnter={updateLastRefresh}
-                className={styles.btnRefresh}
-                aria-labelledby="Refresh keys"
-                data-testid="refresh-keys-btn"
-              />
-            </EuiToolTip>
+        {!withoutHeader && (
+          <div className={styles.header}>
+            <FilterKeyType />
+            <SearchKeyList />
+            <div className={styles.refresh}>
+              <EuiToolTip
+                title="Last Refresh"
+                className={styles.tooltip}
+                position="top"
+                content={lastRefreshMessage}
+              >
+                <EuiButtonIcon
+                  iconType="refresh"
+                  color="primary"
+                  disabled={loading}
+                  onClick={handleRefreshKeys}
+                  onMouseEnter={updateLastRefresh}
+                  className={styles.btnRefresh}
+                  aria-labelledby="Refresh keys"
+                  data-testid="refresh-keys-btn"
+                />
+              </EuiToolTip>
+            </div>
           </div>
-        </div>
+        )}
 
         <div className={styles.table}>
           <div className="key-list-table" data-testid="keyList-table">
             <VirtualTable
               onRowClick={selectKey}
-              headerHeight={60}
+              headerHeight={withoutHeader ? 0 : 60}
               rowHeight={43}
               columns={columns}
               isRowSelectable
