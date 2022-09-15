@@ -74,7 +74,7 @@ const mockNodes = [
     mode: 'cluster',
     replicas: []
   }
-].map((d, index) => ({ ...d, letter: getLetterByIndex(index), index })) as ModifiedClusterNodes[]
+].map((d, index) => ({ ...d, letter: getLetterByIndex(index), index, color: [0, 0, 0] })) as ModifiedClusterNodes[]
 
 describe('ClusterNodesTable', () => {
   it('should render', () => {
