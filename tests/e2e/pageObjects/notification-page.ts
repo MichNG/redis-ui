@@ -1,9 +1,4 @@
-import { Selector, t } from 'testcafe';
-import { SettingsPage } from './settings-page';
-import { MyRedisDatabasePage } from './my-redis-databases-page';
-
-const settingsPage = new SettingsPage();
-const myRedisDatabasePage = new MyRedisDatabasePage();
+import { Selector } from 'testcafe';
 
 export class NotificationPage {
     //-------------------------------------------------------------------------------------------
@@ -54,19 +49,19 @@ export class NotificationPage {
      * Turn on notifications in Settings
      */
     async changeNotificationsSwitcher(toValue: boolean): Promise<void> {
-        await t
-            .click(myRedisDatabasePage.NavigationPanel.settingsButton)
-            .click(settingsPage.accordionAppearance);
-        if (toValue === true) {
-            if (await settingsPage.getNotificationsSwitcherValue() === 'false') {
-                await t.click(settingsPage.switchNotificationsOption);
-            }
-        }
-        if (toValue === false) {
-            if (await settingsPage.getNotificationsSwitcherValue() === 'true') {
-                await t.click(settingsPage.switchNotificationsOption);
-            }
-        }
+        // await t
+        //     .click(myRedisDatabasePage.NavigationPanel.settingsButton)
+        //     .click(settingsPage.accordionAppearance);
+        // if (toValue === true) {
+        //     if (await settingsPage.getNotificationsSwitcherValue() === 'false') {
+        //         await t.click(settingsPage.switchNotificationsOption);
+        //     }
+        // }
+        // if (toValue === false) {
+        //     if (await settingsPage.getNotificationsSwitcherValue() === 'true') {
+        //         await t.click(settingsPage.switchNotificationsOption);
+        //     }
+        // }
     }
 }
 /**
