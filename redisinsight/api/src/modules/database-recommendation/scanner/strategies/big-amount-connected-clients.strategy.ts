@@ -1,0 +1,19 @@
+import { AbstractRecommendationStrategy }
+  from 'src/modules/database-recommendation/scanner/strategies/abstract.recommendation.strategy';
+import { IDatabaseRecommendationStrategyData }
+  from 'src/modules/database-recommendation/scanner/recommendation.strategy.interface';
+import { RedisDatabaseInfoResponse } from 'src/modules/database/dto/redis-info.dto';
+
+const maxConnectedClients = 100;
+
+export class BigAmountConnectedClientsStrategy extends AbstractRecommendationStrategy {
+  /**
+   * Check big amount of connected clients recommendation
+   * @param info
+   */
+
+  async isRecommendationReached(info: RedisDatabaseInfoResponse): Promise<IDatabaseRecommendationStrategyData> {
+    const nodeInfo = info.nodes?.length ? info.nodes[0] : info;
+    return { isReached: nodeInfo.connectedClients > maxConnectedClients };
+  }
+}
