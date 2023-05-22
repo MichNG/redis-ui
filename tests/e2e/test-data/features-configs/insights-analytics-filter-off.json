@@ -1,0 +1,21 @@
+{
+  "version": 9,
+  "features": {
+    "insightsRecommendations": {
+      "perc": [[44,50]],
+      "flag": true,
+      "filters": [
+        {
+          "name": "agreements.analytics",
+          "value": false,
+          "cond": "eq"
+        },
+        {
+          "name": "config.server.buildType",
+          "value": "DOCKER_ON_PREMISE",
+          "cond": "eq"
+        }
+      ]
+    }
+  }
+}
