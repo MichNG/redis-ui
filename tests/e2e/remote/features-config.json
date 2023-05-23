@@ -3,7 +3,12 @@
   "features": {
     "insightsRecommendations": {
       "flag": true,
-      "perc": [[0,20]],
+      "perc": [
+        [
+          0,
+          20
+        ]
+      ],
       "filters": [
         {
           "name": "agreements.analytics",
@@ -11,9 +16,18 @@
           "cond": "eq"
         },
         {
-          "name": "config.server.buildType",
-          "value": "DOCKER_ON_PREMISE",
-          "cond": "eq"
+          "or": [
+            {
+              "name": "config.server.buildType",
+              "value": "DOCKER_ON_PREMISE",
+              "cond": "eq"
+            },
+            {
+              "name": "config.server.buildType",
+              "value": "ELECTRON",
+              "cond": "eq"
+            }
+          ]
         }
       ]
     }
