@@ -11,13 +11,16 @@ import {
 import { useDispatch, useSelector } from 'react-redux'
 import { useParams } from 'react-router-dom'
 import cx from 'classnames'
+import { find } from 'lodash'
 import {
   fetchTriggeredFunctionsLibrariesList,
+  setSelectedLibraryToShow,
   setTriggeredFunctionsSelectedLibrary,
-  triggeredFunctionsSelector
+  triggeredFunctionsLibrariesSelector,
 } from 'uiSrc/slices/triggeredFunctions/triggeredFunctions'
 import { TriggeredFunctionsLibrary } from 'uiSrc/slices/interfaces/triggeredFunctions'
 import { Nullable } from 'uiSrc/utils'
+import { sendEventTelemetry, TelemetryEvent } from 'uiSrc/telemetry'
 import NoLibrariesScreen from './components/NoLibrariesScreen'
 import LibrariesList from './components/LibrariesList'
 import LibraryDetails from './components/LibraryDetails'
@@ -28,7 +31,7 @@ export const firstPanelId = 'libraries-left-panel'
 export const secondPanelId = 'libraries-right-panel'
 
 const LibrariesPage = () => {
-  const { lastRefresh, loading, libraries } = useSelector(triggeredFunctionsSelector)
+  const { lastRefresh, loading, data: libraries, selected } = useSelector(triggeredFunctionsLibrariesSelector)
   const [items, setItems] = useState<TriggeredFunctionsLibrary[]>([])
   const [filterValue, setFilterValue] = useState<string>('')
   const [selectedRow, setSelectedRow] = useState<Nullable<string>>(null)
@@ -45,7 +48,25 @@ const LibrariesPage = () => {
   }, [filterValue, libraries])
 
   const updateList = () => {
-    dispatch(fetchTriggeredFunctionsLibrariesList(instanceId))
+    dispatch(fetchTriggeredFunctionsLibrariesList(instanceId, (librariesList) => {
+      if (selected) {
+        const findRow = find(librariesList, (item) => item.name === selected)
+
+        if (findRow) {
+          setSelectedRow(selected)
+        }
+
+        dispatch(setSelectedLibraryToShow(null))
+      }
+
+      sendEventTelemetry({
+        event: TelemetryEvent.TRIGGERS_AND_FUNCTIONS_LIBRARIES_RECEIVED,
+        eventData: {
+          databaseId: instanceId,
+          total: librariesList.length
+        }
+      })
+    }))
   }
 
   const onChangeFiltering = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -76,20 +97,25 @@ const LibrariesPage = () => {
   }
 
   return (
-    <EuiFlexGroup direction="column" style={{ height: '100%' }} gutterSize="none" responsive={false}>
+    <EuiFlexGroup
+      className={cx('triggeredFunctions__page', styles.main)}
+      direction="column"
+      gutterSize="none"
+      responsive={false}
+    >
       <EuiFlexItem grow={false}>
         <EuiFlexGroup
           alignItems="center"
           responsive={false}
           gutterSize="none"
-          className={styles.topPanel}
+          className="triggeredFunctions__topPanel"
         >
           <EuiFlexItem style={{ marginRight: 24 }}>
             {!!libraries?.length && (
               <EuiFieldSearch
                 isClearable
                 placeholder="Search for Libraries"
-                className={styles.search}
+                className="triggeredFunctions__search"
                 onChange={onChangeFiltering}
                 aria-label="Search libraries"
                 data-testid="search-libraries-list"
@@ -109,9 +135,8 @@ const LibrariesPage = () => {
             </EuiButton>
           </EuiFlexItem>
         </EuiFlexGroup>
-
       </EuiFlexItem>
-      <EuiFlexItem className={styles.main}>
+      <EuiFlexItem className="triggeredFunctions__content">
         <EuiResizableContainer style={{ height: '100%' }}>
           {(EuiResizablePanel, EuiResizableButton) => (
             <>
@@ -122,13 +147,13 @@ const LibrariesPage = () => {
                 minSize="550px"
                 paddingSize="none"
                 wrapperProps={{
-                  className: cx(styles.resizePanelLeft, {
-                    [styles.fullWidth]: !selectedRow,
-                    [styles.withSelectedRow]: selectedRow,
+                  className: cx('triggeredFunctions__resizePanelLeft', {
+                    fullWidth: !selectedRow,
+                    openedRightPanel: selectedRow,
                   }),
                 }}
               >
-                <div className={styles.panelWrapper}>
+                <div className="triggeredFunctions__panelWrapper">
                   {!libraries && loading && (
                     <div className={styles.loading} data-testid="loading-libraries">
                       <EuiLoadingSpinner size="xl" />
@@ -150,8 +175,8 @@ const LibrariesPage = () => {
                 </div>
               </EuiResizablePanel>
               <EuiResizableButton
-                className={cx(styles.resizableButton, {
-                  [styles.hidden]: !selectedRow,
+                className={cx('triggeredFunctions__resizableButton', {
+                  hidden: !selectedRow,
                 })}
                 data-test-subj="resize-btn-libraries"
               />
@@ -162,12 +187,12 @@ const LibrariesPage = () => {
                 minSize="400px"
                 paddingSize="none"
                 wrapperProps={{
-                  className: cx(styles.resizePanelRight, {
-                    [styles.noVisible]: !selectedRow
+                  className: cx('triggeredFunctions__resizePanelRight', {
+                    noVisible: !selectedRow
                   }),
                 }}
               >
-                <div className={styles.panelWrapper}>
+                <div className="triggeredFunctions__panelWrapper">
                   {selectedRow && (
                     <LibraryDetails
                       name={selectedRow}
