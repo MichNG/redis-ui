@@ -35,57 +35,20 @@
     }
   }
 
-  .closeRightPanel {
-    position: absolute;
-    top: 16px;
-    right: 16px;
-  }
-
   .accordion {
     margin-top: 0;
     margin-bottom: 20px;
-
-    &:global(.euiAccordion-isOpen) {
-      :global {
-        .euiAccordion__triggerWrapper {
-          border-radius: 4px 4px 0 0;
-          background: var(--euiColorLightestShade);
-        }
-      }
-    }
-
-    :global {
-      .euiAccordion__triggerWrapper {
-        padding: 6px 10px;
-        background: transparent;
-        border: 1px solid var(--controlsBorderColor);
-        border-radius: 4px;
-      }
-
-      .euiAccordion__childWrapper {
-        background: transparent;
-        border: 1px solid var(--controlsBorderColor) !important;
-        border-top-width: 0 !important;
-        border-radius: 0 0 4px 4px;
-      }
-
-      .euiCollapsibleNavGroup__title {
-        color: var(--euiTextSubduedColor) !important;
-        font-size: 14px !important;
-        font-weight: 400 !important;
-      }
-
-      .euiCollapsibleNavGroup__children {
-        max-height: 200px;
-        overflow-y: auto;
-        @include euiScrollBar;
-      }
-    }
   }
 
   .listItem {
-    margin-bottom: 4px;
     word-wrap: break-word;
+    &:not(:last-child) {
+      margin-bottom: 4px;
+    }
+
+    :global(.euiLink) {
+      color: var(--htmlColor) !important;
+    }
   }
 
   :global(.monaco-editor.readMode .monaco-mouse-cursor-text) {
