@@ -6,7 +6,7 @@ export class CloudPlanNotFoundFreeException extends HttpException {
   constructor(message = ERROR_MESSAGES.CLOUD_PLAN_NOT_FOUND_FREE, options?: HttpExceptionOptions) {
     const response = {
       message,
-      statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
+      statusCode: HttpStatus.NOT_FOUND,
       error: 'CloudPlanNotFoundFree',
       errorCode: CustomErrorCodes.CloudPlanUnableToFindFree,
     };
