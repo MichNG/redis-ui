@@ -3,8 +3,10 @@ import { cloneDeep } from 'lodash'
 import { cleanup, fireEvent, mockedStore, render } from 'uiSrc/utils/test-utils'
 import { TelemetryEvent, sendEventTelemetry } from 'uiSrc/telemetry'
 import { CloudAuthSocial, IpcInvokeEvent } from 'uiSrc/electron/constants'
-import { signIn } from 'uiSrc/slices/oauth/cloud'
-import OAuthSocial from './OAuthSocial'
+import { setOAuthCloudSource, signIn } from 'uiSrc/slices/oauth/cloud'
+import { setIsAutodiscoverySSO } from 'uiSrc/slices/instances/cloud'
+import { OAuthSocialSource } from 'uiSrc/slices/interfaces'
+import OAuthSocial, { OAuthSocialType } from './OAuthSocial'
 
 jest.mock('uiSrc/telemetry', () => ({
   ...jest.requireActual('uiSrc/telemetry'),
@@ -13,7 +15,7 @@ jest.mock('uiSrc/telemetry', () => ({
 
 jest.mock('uiSrc/slices/oauth/cloud', () => ({
   ...jest.requireActual('uiSrc/slices/oauth/cloud'),
-  oauthCloudSignInDialogSelector: jest.fn().mockReturnValue({
+  oauthCloudSelector: jest.fn().mockReturnValue({
     source: 'source',
   }),
 }))
@@ -53,7 +55,7 @@ describe('OAuthSocial', () => {
     expect(invokeMock).toBeCalledTimes(1)
     expect(invokeMock).toBeCalledWith(IpcInvokeEvent.cloudOauth, CloudAuthSocial.Google)
 
-    const expectedActions = [signIn()]
+    const expectedActions = [signIn(), setIsAutodiscoverySSO(false)]
     expect(store.getActions()).toEqual(expectedActions)
 
     invokeMock.mockRestore();
@@ -80,10 +82,44 @@ describe('OAuthSocial', () => {
     expect(invokeMock).toBeCalledWith(IpcInvokeEvent.cloudOauth, CloudAuthSocial.Github)
     invokeMock.mockRestore()
 
-    const expectedActions = [signIn()]
+    const expectedActions = [signIn(), setIsAutodiscoverySSO(false)]
     expect(store.getActions()).toEqual(expectedActions)
 
     invokeMock.mockRestore();
     (sendEventTelemetry as jest.Mock).mockRestore()
+  })
+
+  describe('Autodiscovery', () => {
+    it('should send telemetry after click on google btn', async () => {
+      const sendEventTelemetryMock = jest.fn();
+      (sendEventTelemetry as jest.Mock).mockImplementation(() => sendEventTelemetryMock)
+
+      const { queryByTestId } = render(<OAuthSocial type={OAuthSocialType.Autodiscovery} />)
+
+      fireEvent.click(queryByTestId('google-oauth') as HTMLButtonElement)
+
+      expect(sendEventTelemetry).toBeCalledWith({
+        event: TelemetryEvent.CLOUD_SIGN_IN_SOCIAL_ACCOUNT_SELECTED,
+        eventData: {
+          accountOption: 'Google',
+          source: 'source',
+        }
+      })
+
+      expect(invokeMock).toBeCalledTimes(1)
+      expect(invokeMock).toBeCalledWith(IpcInvokeEvent.cloudOauth, CloudAuthSocial.Google)
+
+      const expectedActions = [
+        signIn(),
+        setIsAutodiscoverySSO(true),
+        setOAuthCloudSource(OAuthSocialSource.Autodiscovery),
+      ]
+      expect(store.getActions()).toEqual(expectedActions)
+
+      expect(queryByTestId('oauth-container-autodiscovery')).toBeInTheDocument()
+
+      invokeMock.mockRestore();
+      (sendEventTelemetry as jest.Mock).mockRestore()
+    })
   })
 })
