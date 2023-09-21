@@ -3,10 +3,10 @@ import { IsNotEmpty, IsNumber } from 'class-validator';
 
 export class CreateDatabaseCloudJobDataDto {
   @ApiProperty({
-    description: 'Plan id for create a subscription.',
+    description: 'Subscription id for create a database.',
     type: Number,
   })
   @IsNumber()
   @IsNotEmpty()
-  planId: number;
+  subscriptionId: number;
 }
