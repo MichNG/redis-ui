@@ -12,7 +12,6 @@ const databaseAPIRequests = new DatabaseAPIRequests();
 const apiKeyRequests = new APIKeyRequests();
 
 let keyName = Common.generateWord(10);
-let newKeyName = Common.generateWord(10);
 
 fixture `Keys refresh functionality`
     .meta({ type: 'smoke', rte: rte.standalone })
@@ -27,22 +26,23 @@ fixture `Keys refresh functionality`
     });
 test('Verify that user can refresh Keys', async t => {
     keyName = Common.generateWord(10);
-    const keyTTL = '2147476121';
-    newKeyName = Common.generateWord(10);
+    const newKeyName = 'KeyNameAfterEdit!testKey';
 
     // Add hash key
-    await browserPage.addHashKey(keyName, keyTTL);
+    await browserPage.addHashKey(keyName);
     const notification = browserPage.Toast.toastHeader.textContent;
-    await t.expect(notification).contains('Key has been added', 'The notification not found');
+    await t.expect(notification).contains('Key has been added', 'The notification is not displayed');
     await t.click(browserPage.closeKeyButton);
     // Search for the added key
     await browserPage.searchByKeyName(keyName);
-    await t.expect(browserPage.keyNameInTheList.withExactText(keyName).exists).ok('The key is not displayed in the list', { timeout: 10000 });
-    // Edit the key name
+    const isKeyIsDisplayedInTheList = await browserPage.isKeyIsDisplayedInTheList(keyName);
+    await t.expect(isKeyIsDisplayedInTheList).eql(true, 'The key is not in the list');
+    // Edit the key name in details
     await t.click(browserPage.keyNameInTheList);
     await browserPage.editKeyName(newKeyName);
-    // Refresh Keys and check
+    // Refresh Keys
     await t.click(browserPage.refreshKeysButton);
     await browserPage.searchByKeyName(keyName);
-    await t.expect(browserPage.keyNameInTheList.withExactText(keyName).exists).notOk('The key is still in the list', { timeout: 10000 });
+    const isKeyIsNotDisplayedInTheList = await browserPage.isKeyIsDisplayedInTheList(keyName);
+    await t.expect(isKeyIsNotDisplayedInTheList).eql(false, 'The key is still in the list');
 });
