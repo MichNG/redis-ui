@@ -30,6 +30,9 @@ const getTotalFromDBSize = async (client: Redis) => {
   return parseInt(dbsize, 10);
 };
 
+/**
+ * @deprecated
+ */
 export const getTotal = async (
   client: Redis,
 ): Promise<number> => {
