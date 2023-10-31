@@ -17,7 +17,7 @@ export class BrowserHistoryModule {
       ],
       controllers: [BrowserHistoryController],
       providers: [BrowserHistoryService, BrowserHistoryProvider],
-      exports: [BrowserHistoryService],
+      exports: [BrowserHistoryService, BrowserHistoryProvider],
     };
   }
 }
