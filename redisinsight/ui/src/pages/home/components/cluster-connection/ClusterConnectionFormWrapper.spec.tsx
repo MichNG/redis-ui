@@ -9,7 +9,7 @@ import ClusterConnectionFormWrapper, {
 
 const mockedProps = mock<Props>()
 
-jest.mock('./cluster-connection-form/cluster-connection-form', () => ({
+jest.mock('./cluster-connection-form/ClusterConnectionForm', () => ({
   __esModule: true,
   namedExport: jest.fn(),
   default: jest.fn(),
