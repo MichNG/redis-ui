@@ -8,8 +8,6 @@ import { EXTERNAL_LINKS } from 'uiSrc/constants/links'
 import { rdiPipelineSelector } from 'uiSrc/slices/rdi/pipeline'
 import { MonacoYaml } from 'uiSrc/components/monaco-editor'
 
-import styles from './styles.module.scss'
-
 const Config = () => {
   const { loading, data } = useSelector(rdiPipelineSelector)
 
@@ -26,9 +24,9 @@ const Config = () => {
   }, [])
 
   return (
-    <div className={cx('content', styles.wrapper)}>
-      <EuiText className={styles.title}>Target database configuration</EuiText>
-      <EuiText className={styles.text} color="subdued">
+    <div className={cx('content', 'rdi__wrapper')}>
+      <EuiText className="rdi__title">Target database configuration</EuiText>
+      <EuiText className="rdi__text" color="subdued">
         {'Configure target instance '}
         <EuiLink
           external={false}
@@ -41,7 +39,7 @@ const Config = () => {
         {' and applier settings.'}
       </EuiText>
       {loading ? (
-        <div className={cx(styles.editorWrapper, styles.loading)} data-testid="rdi-config-loading">
+        <div className={cx('rdi__editorWrapper', 'rdi__loading')} data-testid="rdi-config-loading">
           <EuiText color="subdued" style={{ marginBottom: 12 }}>Loading data...</EuiText>
           <EuiLoadingSpinner color="secondary" size="l" />
         </div>
@@ -50,12 +48,12 @@ const Config = () => {
           value={value}
           onChange={setValue}
           disabled={loading}
-          wrapperClassName={styles.editorWrapper}
+          wrapperClassName="rdi__editorWrapper"
           data-testid="rdi-config"
         />
       )}
 
-      <div className={styles.actions}>
+      <div className="rdi__actions">
         <EuiButton
           fill
           color="secondary"
