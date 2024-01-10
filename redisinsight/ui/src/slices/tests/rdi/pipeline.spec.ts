@@ -7,7 +7,7 @@ import reducer, {
   getPipelineSuccess,
   getPipelineFailure,
   fetchRdiPipeline,
-  rdiSelector,
+  rdiPipelineSelector,
 } from 'uiSrc/slices/rdi/pipeline'
 import { apiService } from 'uiSrc/services'
 import { addErrorNotification } from 'uiSrc/slices/app/notifications'
@@ -34,7 +34,7 @@ describe('rdi pipe slice', () => {
     })
   })
 
-  describe('rdiSelector', () => {
+  describe('rdiPipelineSelector', () => {
     it('should properly set state', () => {
       // Arrange
       const state = {
@@ -47,9 +47,11 @@ describe('rdi pipe slice', () => {
 
       // Assert
       const rootState = Object.assign(initialStateDefault, {
-        rdi: nextState,
+        rdi: {
+          pipeline: nextState,
+        }
       })
-      expect(rdiSelector(rootState)).toEqual(state)
+      expect(rdiPipelineSelector(rootState)).toEqual(state)
     })
   })
 
@@ -61,15 +63,16 @@ describe('rdi pipe slice', () => {
         ...initialState,
         data: pipeline,
       }
-
       // Act
       const nextState = reducer(initialState, getPipelineSuccess(pipeline))
 
       // Assert
       const rootState = Object.assign(initialStateDefault, {
-        rdi: nextState,
+        rdi: {
+          pipeline: nextState,
+        }
       })
-      expect(rdiSelector(rootState)).toEqual(state)
+      expect(rdiPipelineSelector(rootState)).toEqual(state)
     })
   })
 
@@ -87,9 +90,11 @@ describe('rdi pipe slice', () => {
 
       // Assert
       const rootState = Object.assign(initialStateDefault, {
-        rdi: nextState,
+        rdi: {
+          pipeline: nextState,
+        }
       })
-      expect(rdiSelector(rootState)).toEqual(state)
+      expect(rdiPipelineSelector(rootState)).toEqual(state)
     })
   })
 
