@@ -20,7 +20,7 @@ fixture `Autocomplete for entered commands`
     });
 test('Verify that tutorials can be opened from Workbench', async t => {
     const workbench =  await browserPage.KeysInteractionPanel.setActiveTab(KeysInteractionTabs.Workbench);
-    await t.click(workbench.basicUseCaseTutorialsButton);
+    await t.click(workbench.getTutorialLinkLocator('redis_use_cases_basic'));
     await t.expect(workbench.InsightsPanel.sidePanel.exists).ok('Insight panel is not opened');
     const tab = await browserPage.InsightsPanel.setActiveTab(ExploreTabs.Tutorials);
     await t.expect(tab.preselectArea.textContent).contains('BASIC REDIS USE CASES', 'the tutorial page is incorrect');
