@@ -75,7 +75,9 @@ export const appendTokenWithQuery = (
 ): languages.IMonarchLanguageRule[] =>
   args.map(({ token }) => [`(${token.token})\\b`, { token: `argument.block.${level}`, next: `@query.${token.token}` }])
 
-export const appendQueryWithNextFunctions = (tokens: Array<{ token: SearchCommand, arguments: SearchCommand[] }>): {
+export const appendQueryWithNextFunctions = (
+  tokens: Array<{ token: SearchCommand, arguments: SearchCommand[] }>
+): {
   [name: string]: languages.IMonarchLanguageRule[]
 } => {
   let result: { [name: string]: languages.IMonarchLanguageRule[] } = {}
@@ -91,16 +93,19 @@ export const appendQueryWithNextFunctions = (tokens: Array<{ token: SearchComman
 }
 
 export const generateTokensWithFunctions = (
+  name: string = '',
   tokens?: Array<Array<{ token: SearchCommand, arguments: SearchCommand[] }>>
 ): {
   [name: string]: languages.IMonarchLanguageRule[]
 } => {
-  if (!tokens) return { 'argument.block.withFunctions': [] }
+  if (!tokens) return {}
 
   const actualTokens = tokens.filter((tokens) => tokens.length)
 
+  if (!actualTokens.length) return {}
+
   return {
-    'argument.block.withFunctions': [
+    [`argument.block.${name}.withFunctions`]: [
       ...actualTokens
         .map((tokens, lvl) => appendTokenWithQuery(tokens, lvl))
         .flat()
@@ -110,6 +115,7 @@ export const generateTokensWithFunctions = (
 }
 
 export const getBlockTokens = (
+  name: string = '',
   pureTokens: Maybe<Array<SearchCommand>[]>
 ): languages.IMonarchLanguageRule[] => {
   if (!pureTokens) return []
@@ -126,14 +132,14 @@ export const getBlockTokens = (
       result.push([
         `(${tokensWithNextExpression.map(({ token }) => token).join('|')})\\b`,
         {
-          token: `argument.block.${lvl}`,
+          token: `argument.block.${lvl}.${name}`,
           next: '@query'
         },
       ])
     }
 
     if (restTokens.length) {
-      result.push([`(${restTokens.map(({ token }) => token).join('|')})\\b`, { token: `argument.block.${lvl}`, next: '@root' }])
+      result.push([`(${restTokens.map(({ token }) => token).join('|')})\\b`, { token: `argument.block.${lvl}.${name}`, next: '@root' }])
     }
 
     return result

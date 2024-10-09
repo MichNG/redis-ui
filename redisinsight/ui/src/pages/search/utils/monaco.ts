@@ -43,7 +43,6 @@ export const getRediSearchSignutureProvider = (options: Maybe<{
   parent: Maybe<SearchCommand>
 }>) => {
   const { isOpen, currentArg, parent } = options || {}
-
   if (!isOpen) return null
 
   const label = generateDetail(parent)
