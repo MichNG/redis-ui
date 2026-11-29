@@ -103,3 +103,6 @@ storybook-static
 
 # TypeScript incremental build info
 *.tsbuildinfo
+
+# Example env files are documentation, not secrets
+!.env.example
