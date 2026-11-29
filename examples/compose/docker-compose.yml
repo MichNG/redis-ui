@@ -74,10 +74,12 @@ services:
       RI_OIDC_GROUPS_CLAIM: groups
       RI_SESSION_SECRET: ${RI_SESSION_SECRET:-change-me-in-production}
 
-      RI_RBAC_ENABLED: "true"
-      RI_RBAC_CONFIG_FILE: /config/rbac.json
+      # RBAC policy (Feature-Form-style `rbac:` YAML fragment). The OIDC
+      # settings above may instead live in a dedicated auth file
+      # (RI_AUTH_CONFIG_FILE).
+      RI_RBAC_CONFIG_FILE: /config/rbac.yaml
     volumes:
-      - ../rbac/07-combined-multi-team.json:/config/rbac.json:ro
+      - ../rbac/07-combined-multi-team.yaml:/config/rbac.yaml:ro
       - ri-data:/data
     ports:
       - "5540:5540"

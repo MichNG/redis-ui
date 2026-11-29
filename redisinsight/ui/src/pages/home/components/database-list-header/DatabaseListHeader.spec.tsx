@@ -14,16 +14,12 @@ import { appFeatureFlagsFeaturesSelector } from 'uiSrc/slices/app/features'
 import {
   ConnectionType,
   Instance,
-  OAuthSocialAction,
-  OAuthSocialSource,
 } from 'uiSrc/slices/interfaces'
 import { DatabaseListColumn } from 'uiSrc/constants'
 import {
   instancesSelector,
   setShownColumns,
 } from 'uiSrc/slices/instances/instances'
-import { setSSOFlow } from 'uiSrc/slices/instances/cloud'
-import { setSocialDialogState } from 'uiSrc/slices/oauth/cloud'
 import { sendEventTelemetry, TelemetryEvent } from 'uiSrc/telemetry'
 import { CREATE_CLOUD_DB_ID } from 'uiSrc/pages/home/constants'
 
@@ -236,10 +232,9 @@ describe('DatabaseListHeader', () => {
     })
   })
 
-  it('should dispatch SSO actions when clicking Create Free Cloud DB header button', () => {
+  it('should not render the Create Free Cloud DB header button for any user', () => {
     const featureMock = appFeatureFlagsFeaturesSelector as jest.Mock
 
-    // Ensure the header button is visible and SSO path is taken
     featureMock.mockReturnValue({
       enhancedCloudUI: { flag: true },
       cloudAds: { flag: true },
@@ -249,17 +244,9 @@ describe('DatabaseListHeader', () => {
 
     render(<DatabaseListHeader {...instance(mockedProps)} />)
 
-    const btn = screen.getByTestId(`${CREATE_CLOUD_DB_ID}-button`)
-    expect(btn).toBeInTheDocument()
-
-    fireEvent.click(btn)
-
-    expect(store.getActions()).toEqual(
-      expect.arrayContaining([
-        setSSOFlow(OAuthSocialAction.Create),
-        setSocialDialogState(OAuthSocialSource.DatabaseConnectionList),
-      ]),
-    )
+    expect(
+      screen.queryByTestId(`${CREATE_CLOUD_DB_ID}-button`),
+    ).not.toBeInTheDocument()
 
     // Restore default flags for other tests
     featureMock.mockReturnValue({

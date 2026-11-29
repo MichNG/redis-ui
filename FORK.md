@@ -26,7 +26,7 @@ code, as permitted by the license.
 ## What this fork changes
 
 The fork is deliberately **additive**: with authentication not enabled it behaves like upstream.
-The modifications fall into five groups.
+The modifications fall into seven groups.
 
 ### 1. Authentication — `redisinsight/api/src/modules/auth/oidc/`
 
@@ -74,6 +74,10 @@ OIDC Authorization Code + PKCE against any compliant provider (Keycloak is the r
   same fixtures, including `allowedIndexesFor`.
 * 30+ components hide or disable controls the current role cannot use (keys, workbench, pub/sub,
   profiler, analysis, bulk actions, fleet management).
+* Redis Cloud marketing CTAs removed from the UI: the “Create FREE Cloud database” button on the
+  databases list and the cloud tile in the sidebar, the “Discover Cloud databases” tile on the
+  add-database screen, and the Azure connectivity option. The “Star us on GitHub” link points at
+  this fork.
 
 ### 5. Build and test infrastructure
 
@@ -81,6 +85,28 @@ OIDC Authorization Code + PKCE against any compliant provider (Keycloak is the r
   leave the UI build without `redisinsight/api-client`.
 * `dev-environment/` — a complete Docker stand (Keycloak, Postgres, two Redis Sentinel-TLS
   clusters, toxiproxy) plus integration, load, chaos and Playwright browser harnesses.
+
+### 6. Configuration — YAML files (Feature-Form style)
+
+* `api/src/utils/config-file.ts` — loads `RI_AUTH_CONFIG_FILE`, a `auth:` block mirroring Redis
+  Feature Form (`deploymentID`, `interactive`, `oidcIssuerURL`, `oidcCLIClientID`,
+  `oidcCLIScopes`, `allowHTTP`, `resourceServer`, `machineAuthEnabled`,
+  `bootstrapGlobalAdmins`), with RedisInsight extensions `auth.oidcEndpoints` and
+  `auth.session`.
+* `RI_RBAC_CONFIG_FILE` — the RBAC policy (bare YAML/JSON or an `rbac:` document). The five
+  built-in role IDs match Feature Form: `viewer`, `operator`, `workspace_admin`,
+  `global_admin`, `model`; `auth.bootstrapGlobalAdmins` seeds `global_admin`.
+* `RI_DATABASES_CONFIG_FILE` — a `clusters:` list (standalone / sentinel / cluster) added at
+  startup through the idempotent pre-setup pipeline; `caCertFile` reads a PEM file.
+* Per-field `RI_*` environment variables remain supported and act as defaults.
+
+### 7. Database import — JSON or YAML
+
+* `api/src/modules/database-import/database-import.service.ts` — `Import from file` parses JSON,
+  YAML and base64. YAML may be a bare list, a `databases:` list, or a `clusters:` list that is
+  normalized to the import field schema (`sentinelMaster`, `caCert`, …).
+* `ui/src/pages/home/components/import-database/ImportDatabase.tsx` — the file picker accepts
+  `.json`, `.yaml` and `.yml`.
 
 ### Rebranding
 

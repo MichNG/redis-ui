@@ -317,7 +317,7 @@ describe('evaluateAccess', () => {
     it('ignoreScope: lets collection endpoints check the grant without a target', () => {
       const scopedToAlpha = policyOf([
         {
-          name: 'alpha-admin',
+          name: 'workspace_admin',
           scope: { databases: ['sentinel-alpha'] },
           subjects: [{ provider: 'oidc', type: 'group', value: '/g' }],
           permissions: [{ resource: 'database', actions: ['view'] }],
@@ -489,7 +489,7 @@ describe('frontend-mirror helpers', () => {
       permissions: [{ resource: 'database', actions: ['view', 'connect'] }],
     },
     {
-      name: 'alpha-admin',
+      name: 'workspace_admin',
       scope: { databases: ['sentinel-alpha'] },
       subjects: [{ provider: 'oidc', type: 'group', value: '/sentinel-alpha/ri-alpha-admin', match: 'path' }],
       permissions: [{ resource: 'database', actions: ['ALL'] }],
@@ -504,7 +504,7 @@ describe('frontend-mirror helpers', () => {
   it('reports effective permissions with their scope', () => {
     const permissions = effectivePermissionsOf(policy, principal('dave', ['/sentinel-alpha/ri-alpha-admin']));
     expect(permissions).toHaveLength(1);
-    expect(permissions[0].role).toBe('alpha-admin');
+    expect(permissions[0].role).toBe('workspace_admin');
     expect(permissions[0].scope).toEqual({ databases: ['sentinel-alpha'] });
   });
 

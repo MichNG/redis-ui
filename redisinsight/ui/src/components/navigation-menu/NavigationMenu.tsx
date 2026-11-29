@@ -17,7 +17,6 @@ import {
 } from 'uiSrc/components/base/layout/sidebar'
 import { GithubIcon } from 'uiSrc/components/base/icons'
 import { INavigations } from './navigation.types'
-import CreateCloud from './components/create-cloud'
 import HelpMenu from './components/help-menu/HelpMenu'
 import NotificationMenu from './components/notifications-center'
 
@@ -78,7 +77,6 @@ const NavigationMenu = () => {
       </SideBarContainer>
       <SideBarFooter className={styles.footer}>
         <FeatureFlagComponent name={FeatureFlags.envDependent} enabledByDefault>
-          <CreateCloud />
           <NotificationMenu />
         </FeatureFlagComponent>
         <FeatureFlagComponent name={FeatureFlags.envDependent} enabledByDefault>

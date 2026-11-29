@@ -86,6 +86,8 @@ export default {
     preSetupDatabases:
       process.env.RI_PRE_SETUP_DATABASES_PATH ||
       join(homedir, 'databases.json'),
+    // Dedicated servers/clusters YAML file (Feature-Form-style declarative list).
+    databasesConfig: process.env.RI_DATABASES_CONFIG_FILE,
     defaultPlugins: join(staticDir, 'plugins'),
     customPlugins: join(homedir, 'plugins'),
     customTutorials: join(homedir, 'custom-tutorials'),
@@ -152,6 +154,24 @@ export default {
   // keeps desktop builds and existing deployments unaffected.
   auth: {
     mode: process.env.RI_AUTH_MODE || 'single-user',
+    // Optional authentication YAML file (Feature-Form-style `auth:` block).
+    // The RBAC policy is a separate file (`RI_RBAC_CONFIG_FILE`).
+    configFile: process.env.RI_AUTH_CONFIG_FILE,
+    // Feature-Form parity keys (see src/utils/config-file.ts).
+    deploymentID: process.env.RI_DEPLOYMENT_ID,
+    allowHTTP:
+      process.env.RI_ALLOW_HTTP === 'true' ||
+      (process.env.RI_OIDC_ISSUER || '').startsWith('http://'),
+    machineAuthEnabled: process.env.RI_MACHINE_AUTH_ENABLED === 'true',
+    machineAudience: process.env.RI_MACHINE_AUDIENCE || 'featureform-api',
+    resourceServer: undefined as Record<string, unknown> | undefined,
+    // Feature Form: principals granted global_admin at startup (consumed by
+    // the RBAC service to seed the built-in global_admin role).
+    bootstrapGlobalAdmins: undefined as
+      | Array<{ principalType: string; principalID: string }>
+      | undefined,
+    cacheTTLSeconds: parseInt(process.env.RI_AUTH_CACHE_TTL_SECONDS, 10) || 60,
+    cacheMaxEntries: parseInt(process.env.RI_AUTH_CACHE_MAX_ENTRIES, 10) || 1024,
     sessionSecret: process.env.RI_SESSION_SECRET,
     sessionTtlSec: parseInt(process.env.RI_SESSION_TTL_SECONDS, 10) || 3600,
     cookieName: process.env.RI_SESSION_COOKIE || 'ri_session',
@@ -164,20 +184,27 @@ export default {
       tokenEndpoint: process.env.RI_OIDC_TOKEN_ENDPOINT,
       jwksUri: process.env.RI_OIDC_JWKS_URI,
       endSessionEndpoint: process.env.RI_OIDC_END_SESSION_ENDPOINT,
+      userinfoEndpoint: process.env.RI_OIDC_USERINFO_ENDPOINT,
       clientId: process.env.RI_OIDC_CLIENT_ID,
       clientSecret: process.env.RI_OIDC_CLIENT_SECRET,
       redirectUri: process.env.RI_OIDC_REDIRECT_URI,
       postLogoutRedirectUri: process.env.RI_OIDC_POST_LOGOUT_REDIRECT_URI,
       scopes: process.env.RI_OIDC_SCOPES || 'openid,profile,email',
       groupsClaim: process.env.RI_OIDC_GROUPS_CLAIM || 'groups',
+      // Where group names are read from: the ID token (default) or UserInfo.
+      groupsSource: process.env.RI_OIDC_GROUPS_SOURCE || 'id_token',
+      // Accepted ID-token audiences; defaults to [clientId] when unset.
+      audiences: undefined as string[] | undefined,
       tlsCaFile: process.env.RI_OIDC_TLS_CA_FILE,
       clockToleranceSec:
         parseInt(process.env.RI_OIDC_CLOCK_TOLERANCE_SECONDS, 10) || 60,
     },
   },
   // --- Authorization --------------------------------------------------------
-  // The policy is either inlined (RI_RBAC_CONFIG) or loaded from a file
-  // (RI_RBAC_CONFIG_FILE, which wins). No database, no migration.
+  // The policy comes from a YAML/JSON file (`RI_RBAC_CONFIG_FILE`; bare policy
+  // or an `rbac:` section) or inline JSON (`RI_RBAC_CONFIG`).
+  // `auth.bootstrapGlobalAdmins` is folded in by the RBAC service.
+  // No database, no migration.
   rbac: {
     enabled: process.env.RI_RBAC_ENABLED === 'true',
     configFile: process.env.RI_RBAC_CONFIG_FILE,

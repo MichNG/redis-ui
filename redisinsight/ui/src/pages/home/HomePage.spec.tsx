@@ -82,7 +82,7 @@ describe('HomePage', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('should render free cloud db button with feature flags enabled', async () => {
+  it('should not render free cloud db button even with feature flags enabled', async () => {
     ;(appFeatureFlagsFeaturesSelector as jest.Mock).mockReturnValue({
       enhancedCloudUI: {
         flag: true,
@@ -94,7 +94,7 @@ describe('HomePage', () => {
     await render(<HomePage />)
 
     expect(
-      screen.getByTestId('create-free-cloud-db-button'),
-    ).toBeInTheDocument()
+      screen.queryByTestId('create-free-cloud-db-button'),
+    ).not.toBeInTheDocument()
   })
 })

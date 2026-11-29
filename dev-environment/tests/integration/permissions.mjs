@@ -152,7 +152,7 @@ await checks.run('scoped read-only CANNOT delete a key on beta (browser.delete n
 
 // ---------------------------------------------------------------------------
 // 5. logical DB index scope (`scope.indexes`): allow-list per role
-//    dave's beta-readonly role is scoped to indexes [0, 1]; his alpha-admin
+//    dave's model role is scoped to indexes [0, 1]; his workspace_admin
 //    role has no index restriction.
 // ---------------------------------------------------------------------------
 const withIndex = (who, method, instanceId, path, index, body) =>

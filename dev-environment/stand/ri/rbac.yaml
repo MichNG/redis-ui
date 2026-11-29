@@ -1,0 +1,247 @@
+# Redis UI — RBAC policy
+#
+# Dedicated policy file (RI_RBAC_CONFIG_FILE). Uses the five built-in Feature
+# Form role IDs: viewer, operator, workspace_admin, global_admin, model.
+# The first `global_admin` is seeded from auth.bootstrapGlobalAdmins in
+# auth.yaml, so that role intentionally has no static subjects here.
+#
+# Load with:  RI_RBAC_CONFIG_FILE=/config/rbac.yaml
+
+# RBAC policy. Feature Form ships fixed built-in roles and stores bindings
+# separately; this fork keeps its declarative role+binding file but uses the
+# same role IDs and the same binding vocabulary (role -> scope -> principal).
+rbac:
+  enabled: true
+  groupClaim: groups
+  groupNormalization:
+    stripLeadingSlash: true
+    lowercase: false
+  failClosed: true
+  roles:
+    - name: global_admin
+      scope:
+        databases:
+        - '*'
+      permissions:
+      - resource: app_config
+        actions:
+        - ALL
+      - resource: database
+        actions:
+        - ALL
+      - resource: sentinel
+        actions:
+        - ALL
+      - resource: certificate
+        actions:
+        - ALL
+      - resource: browser
+        value: .*
+        actions:
+        - ALL
+      - resource: workbench
+        value: .*
+        actions:
+        - ALL
+      - resource: pubsub
+        value: .*
+        actions:
+        - ALL
+      - resource: profiler
+        actions:
+        - ALL
+      - resource: slowlog
+        actions:
+        - ALL
+      - resource: analysis
+        actions:
+        - ALL
+      - resource: cluster_monitor
+        actions:
+        - ALL
+      - resource: bulk_actions
+        value: .*
+        actions:
+        - ALL
+      - resource: rdi
+        actions:
+        - ALL
+      - resource: redis_enterprise
+        actions:
+        - ALL
+      - resource: tag
+        actions:
+        - ALL
+      - resource: notification
+        actions:
+        - ALL
+      - resource: audit
+        actions:
+        - view
+    - name: viewer
+      scope:
+        databases:
+        - '*'
+      subjects:
+      - provider: oidc
+        type: group
+        value: /ri-viewer
+        match: exact
+      permissions:
+      - resource: database
+        actions:
+        - view
+        - connect
+        - test
+      - resource: browser
+        value: .*
+        actions:
+        - view
+      - resource: workbench
+        value: .*
+        actions:
+        - view
+      - resource: pubsub
+        value: .*
+        actions:
+        - view
+      - resource: profiler
+        actions:
+        - view
+      - resource: slowlog
+        actions:
+        - view
+      - resource: analysis
+        actions:
+        - view
+      - resource: cluster_monitor
+        actions:
+        - view
+      - resource: bulk_actions
+        value: .*
+        actions:
+        - view
+      - resource: rdi
+        actions:
+        - view
+      - resource: redis_enterprise
+        actions:
+        - view
+      - resource: tag
+        actions:
+        - view
+      - resource: notification
+        actions:
+        - view
+    - name: operator
+      scope:
+        databases:
+        - '*'
+      subjects:
+      - provider: oidc
+        type: group
+        value: /ri-operator
+        match: exact
+      permissions:
+      - resource: database
+        actions:
+        - view
+        - connect
+        - test
+      - resource: browser
+        value: .*
+        actions:
+        - ALL
+      - resource: workbench
+        value: .*
+        actions:
+        - ALL
+      - resource: pubsub
+        value: .*
+        actions:
+        - ALL
+      - resource: profiler
+        actions:
+        - ALL
+      - resource: slowlog
+        actions:
+        - view
+      - resource: analysis
+        actions:
+        - ALL
+      - resource: cluster_monitor
+        actions:
+        - view
+      - resource: bulk_actions
+        value: .*
+        actions:
+        - ALL
+      - resource: tag
+        actions:
+        - view
+      - resource: notification
+        actions:
+        - view
+    - name: workspace_admin
+      scope:
+        databases:
+        - sentinel-alpha
+      subjects:
+      - provider: oidc
+        type: group
+        value: /sentinel-alpha/ri-alpha-admin
+        match: path
+      permissions:
+      - resource: database
+        actions:
+        - ALL
+      - resource: browser
+        value: .*
+        actions:
+        - ALL
+      - resource: workbench
+        value: .*
+        actions:
+        - ALL
+      - resource: slowlog
+        actions:
+        - view
+      - resource: cluster_monitor
+        actions:
+        - view
+      - resource: analysis
+        actions:
+        - view
+        - create
+        - delete
+    - name: model
+      scope:
+        databases:
+        - sentinel-beta
+        indexes:
+        - 0
+        - 1
+      subjects:
+      - provider: oidc
+        type: group
+        value: /ri-beta-readonly
+        match: exact
+      permissions:
+      - resource: database
+        actions:
+        - view
+        - connect
+        - test
+      - resource: browser
+        value: .*
+        actions:
+        - view
+      - resource: slowlog
+        actions:
+        - view
+      - resource: cluster_monitor
+        actions:
+        - view
+      - resource: analysis
+        actions:
+        - view

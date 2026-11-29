@@ -41,10 +41,10 @@ export const CONFIG = {
 export const CA_CERT_NAME = env('RI_CA_CERT_NAME', 'redis-ui-ca');
 
 export const USERS = Object.freeze({
-  alice: { password: 'alice123', roles: ['platform-admin'] },
+  alice: { password: 'alice123', roles: ['global_admin'] },
   bob: { password: 'bob123', roles: ['viewer'] },
   carol: { password: 'carol123', roles: ['operator'] },
-  dave: { password: 'dave123', roles: ['alpha-admin', 'beta-readonly'] },
+  dave: { password: 'dave123', roles: ['workspace_admin', 'model'] },
   erin: { password: 'erin123', roles: [] },
 });
 
@@ -55,7 +55,7 @@ export const ALL_USERNAMES = Object.keys(USERS);
  *
  * The database NAME RedisInsight stores is the `alias` (see
  * RedisSentinelService.createSentinelDatabases), which is what RBAC scopes in
- * stand/ri/rbac.json match on ("sentinel-alpha" / "sentinel-beta").
+ * stand/ri/rbac.yaml match on ("sentinel-alpha" / "sentinel-beta").
  */
 export const SENTINEL_DATABASES = Object.freeze([
   {

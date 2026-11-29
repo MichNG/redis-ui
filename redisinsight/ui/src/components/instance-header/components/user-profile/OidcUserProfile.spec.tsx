@@ -20,7 +20,7 @@ const stateWithUser = (user: unknown = {
   username: 'alice',
   userId: 'u-1',
   groups: ['/ri-admin'],
-  roles: ['platform-admin'],
+  roles: ['global_admin'],
 }) =>
   set(cloneDeep(initialStateDefault), 'auth', {
     authEnabled: true,
@@ -60,7 +60,7 @@ describe('OidcUserProfile', () => {
 
     expect(screen.getByTestId('profile-username')).toHaveTextContent('alice')
     expect(screen.getByTestId('profile-roles')).toHaveTextContent(
-      'platform-admin',
+      'global_admin',
     )
     expect(screen.getByTestId('profile-sign-out')).toBeInTheDocument()
   })

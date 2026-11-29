@@ -1,0 +1,36 @@
+# Example import file for "Import from file" (accepts JSON or YAML).
+#
+# YAML supported shapes:
+#   * a bare list of connections (this file);
+#   * a document with `databases: [ ... ]`;
+#   * a document with `clusters: [ ... ]` (the declarative schema, see ../clusters.yaml).
+
+- name: cache-prod
+  host: redis-prod.example.com
+  port: 6379
+  username: default
+  password: change-me
+  tls: true
+  verifyServerCert: true
+  caCert:
+    certificate: |
+      -----BEGIN CERTIFICATE-----
+      ... paste the CA PEM here ...
+      -----END CERTIFICATE-----
+
+- name: orders-sentinel
+  host: sentinel-1.example.com
+  port: 26379
+  password: change-me
+  tls: true
+  verifyServerCert: true
+  sentinelMaster:
+    name: orders
+    password: change-me
+
+- name: analytics-cluster
+  host: node-1.example.com
+  port: 6379
+  type: cluster
+  tls: true
+  verifyServerCert: false

@@ -1,11 +1,9 @@
 import { cloneDeep } from 'lodash'
-import reactRouterDom from 'react-router-dom'
 
 import { cleanup, mockedStore, renderHook } from 'uiSrc/utils/test-utils'
 import { isAzureEntraIdEnabledSelector } from 'uiSrc/slices/app/features'
 import { useAzureAuth } from 'uiSrc/components/hooks/useAzureAuth'
 import { AddDbType } from 'uiSrc/pages/home/constants'
-import { Pages } from 'uiSrc/constants'
 
 import { useConnectivityOptions } from './useConnectivityOptions'
 
@@ -50,8 +48,8 @@ describe('useConnectivityOptions', () => {
     })
   })
 
-  it('should return options without Azure when Azure Entra ID is disabled', () => {
-    mockedIsAzureEntraIdEnabledSelector.mockReturnValue(false)
+  it('should not include an Azure option', () => {
+    mockedIsAzureEntraIdEnabledSelector.mockReturnValue(true)
 
     const { result } = renderHook(() =>
       useConnectivityOptions({ onClickOption: mockOnClickOption }),
@@ -63,86 +61,11 @@ describe('useConnectivityOptions', () => {
     expect(azureOption).toBeUndefined()
   })
 
-  it('should return options with Azure when Azure Entra ID is enabled', () => {
-    mockedIsAzureEntraIdEnabledSelector.mockReturnValue(true)
 
-    const { result } = renderHook(() =>
-      useConnectivityOptions({ onClickOption: mockOnClickOption }),
-    )
 
-    const options = result.current
-    const azureOption = options.find((opt) => opt.type === AddDbType.azure)
-
-    expect(azureOption).toBeDefined()
-    expect(azureOption?.title).toBe('addDatabase.option.azure')
-  })
-
-  it('should request the Azure sign-in dialog on Azure onClick when not logged in', () => {
-    const mockHistoryPush = jest.fn()
-    const mockOnRequestAzureSignIn = jest.fn()
-    reactRouterDom.useHistory = jest
-      .fn()
-      .mockReturnValue({ push: mockHistoryPush })
-
-    mockedIsAzureEntraIdEnabledSelector.mockReturnValue(true)
-    mockedUseAzureAuth.mockReturnValue({
-      initiateLogin: mockInitiateLogin,
-      cancelLogin: mockCancelLogin,
-      loading: false,
-      account: null,
-    })
-
-    const { result } = renderHook(() =>
-      useConnectivityOptions({
-        onClickOption: mockOnClickOption,
-        onRequestAzureSignIn: mockOnRequestAzureSignIn,
-      }),
-    )
-
-    const azureOption = result.current.find(
-      (opt) => opt.type === AddDbType.azure,
-    )
-
-    azureOption?.onClick()
-
-    expect(mockOnRequestAzureSignIn).toHaveBeenCalled()
-    expect(mockInitiateLogin).not.toHaveBeenCalled()
-    expect(mockHistoryPush).not.toHaveBeenCalled()
-    expect(mockOnClickOption).not.toHaveBeenCalled()
-  })
-
-  it('should navigate to Azure subscriptions page when already logged in', () => {
-    const mockHistoryPush = jest.fn()
-    reactRouterDom.useHistory = jest
-      .fn()
-      .mockReturnValue({ push: mockHistoryPush })
-
-    const mockAccount = { id: 'test-id', username: 'test@example.com' }
-    mockedIsAzureEntraIdEnabledSelector.mockReturnValue(true)
-    mockedUseAzureAuth.mockReturnValue({
-      initiateLogin: mockInitiateLogin,
-      cancelLogin: mockCancelLogin,
-      loading: false,
-      account: mockAccount,
-    })
-
-    const { result } = renderHook(() =>
-      useConnectivityOptions({ onClickOption: mockOnClickOption }),
-    )
-
-    const azureOption = result.current.find(
-      (opt) => opt.type === AddDbType.azure,
-    )
-
-    azureOption?.onClick()
-
-    expect(mockHistoryPush).toHaveBeenCalledWith(Pages.azureSubscriptions)
-    expect(mockInitiateLogin).not.toHaveBeenCalled()
-    expect(mockOnClickOption).not.toHaveBeenCalled()
-  })
 
   it('should use onClickOption for non-Azure options', () => {
-    mockedIsAzureEntraIdEnabledSelector.mockReturnValue(false)
+    mockedIsAzureEntraIdEnabledSelector.mockReturnValue(true)
 
     const { result } = renderHook(() =>
       useConnectivityOptions({ onClickOption: mockOnClickOption }),
@@ -158,27 +81,9 @@ describe('useConnectivityOptions', () => {
     expect(mockInitiateLogin).not.toHaveBeenCalled()
   })
 
-  it('should return Azure loading state from useAzureAuth', () => {
-    mockedIsAzureEntraIdEnabledSelector.mockReturnValue(true)
-    mockedUseAzureAuth.mockReturnValue({
-      initiateLogin: mockInitiateLogin,
-      cancelLogin: mockCancelLogin,
-      loading: true,
-    })
-
-    const { result } = renderHook(() =>
-      useConnectivityOptions({ onClickOption: mockOnClickOption }),
-    )
-
-    const azureOption = result.current.find(
-      (opt) => opt.type === AddDbType.azure,
-    )
-
-    expect(azureOption?.loading).toBe(true)
-  })
 
   it('should return loading = false for non-Azure options', () => {
-    mockedIsAzureEntraIdEnabledSelector.mockReturnValue(false)
+    mockedIsAzureEntraIdEnabledSelector.mockReturnValue(true)
 
     const { result } = renderHook(() =>
       useConnectivityOptions({ onClickOption: mockOnClickOption }),
@@ -194,7 +99,7 @@ describe('useConnectivityOptions', () => {
   })
 
   it('should include all non-Azure options regardless of Azure flag', () => {
-    mockedIsAzureEntraIdEnabledSelector.mockReturnValue(false)
+    mockedIsAzureEntraIdEnabledSelector.mockReturnValue(true)
 
     const { result } = renderHook(() =>
       useConnectivityOptions({ onClickOption: mockOnClickOption }),
@@ -215,28 +120,9 @@ describe('useConnectivityOptions', () => {
     expect(importOption).toBeDefined()
   })
 
-  it('should return onCancel from cancelLogin for Azure option', () => {
-    mockedIsAzureEntraIdEnabledSelector.mockReturnValue(true)
-    mockedUseAzureAuth.mockReturnValue({
-      initiateLogin: mockInitiateLogin,
-      cancelLogin: mockCancelLogin,
-      loading: false,
-      account: null,
-    })
-
-    const { result } = renderHook(() =>
-      useConnectivityOptions({ onClickOption: mockOnClickOption }),
-    )
-
-    const azureOption = result.current.find(
-      (opt) => opt.type === AddDbType.azure,
-    )
-
-    expect(azureOption?.onCancel).toBe(mockCancelLogin)
-  })
 
   it('should return onCancel = undefined for non-Azure options', () => {
-    mockedIsAzureEntraIdEnabledSelector.mockReturnValue(false)
+    mockedIsAzureEntraIdEnabledSelector.mockReturnValue(true)
 
     const { result } = renderHook(() =>
       useConnectivityOptions({ onClickOption: mockOnClickOption }),
@@ -251,25 +137,4 @@ describe('useConnectivityOptions', () => {
     })
   })
 
-  it('should call cancelLogin when Azure onCancel is invoked', () => {
-    mockedIsAzureEntraIdEnabledSelector.mockReturnValue(true)
-    mockedUseAzureAuth.mockReturnValue({
-      initiateLogin: mockInitiateLogin,
-      cancelLogin: mockCancelLogin,
-      loading: true,
-      account: null,
-    })
-
-    const { result } = renderHook(() =>
-      useConnectivityOptions({ onClickOption: mockOnClickOption }),
-    )
-
-    const azureOption = result.current.find(
-      (opt) => opt.type === AddDbType.azure,
-    )
-
-    azureOption?.onCancel?.()
-
-    expect(mockCancelLogin).toHaveBeenCalled()
-  })
 })

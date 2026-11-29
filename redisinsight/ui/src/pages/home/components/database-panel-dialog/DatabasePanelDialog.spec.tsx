@@ -39,14 +39,12 @@ describe('DatabasePanelDialog', () => {
     expect(screen.getByTestId('connection-url')).toBeInTheDocument()
   })
 
-  it('should change screen to cloud and render proper form', () => {
+  it('should not render the Discover Cloud databases button', () => {
     render(
       <DatabasePanelDialog {...instance(mockedProps)} onClose={jest.fn()} />,
     )
 
-    fireEvent.click(screen.getByTestId('discover-cloud-btn'))
-
-    expect(screen.getByTestId('add-db_cloud-api')).toBeInTheDocument()
+    expect(screen.queryByTestId('discover-cloud-btn')).not.toBeInTheDocument()
   })
 
   it('should change screen to software and render proper form', () => {

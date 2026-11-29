@@ -5,6 +5,7 @@ import staging from '../../config/staging';
 import test from '../../config/test';
 import production from '../../config/production';
 import stack from '../../config/stack';
+import { applyAuthConfigFile } from './config-file';
 
 const config = cloneDeep(defaultConfig);
 
@@ -36,6 +37,12 @@ switch (process.env.RI_BUILD_TYPE) {
 }
 
 merge(config, envConfig, buildTypeConfig);
+
+// Fold in an optional authentication YAML file (Feature-Form-style `auth:`
+// block). Environment variables above act as defaults; values in the file take
+// precedence. No-op when RI_AUTH_CONFIG_FILE is unset. The RBAC policy is loaded
+// separately from RI_RBAC_CONFIG_FILE by the RBAC service.
+applyAuthConfigFile(config);
 
 export type Config = typeof config;
 export type KeyOfConfig = keyof typeof config;

@@ -161,13 +161,13 @@ describe('NavigationMenu', () => {
       expect(screen.getByTestId('settings-page-btn')).toBeTruthy()
     })
 
-    it('should render cloud link', () => {
+    it('should not render the Create FREE Cloud database link', () => {
       const { container } = render(<NavigationMenu />)
 
       const createCloudItem = container.querySelector(
         '[data-testid="create-cloud-sidebar-item"]',
       )
-      expect(createCloudItem).toBeTruthy()
+      expect(createCloudItem).toBeNull()
     })
 
     it('should render github btn with proper link', () => {

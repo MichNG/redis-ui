@@ -5,6 +5,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { get, isArray, set } from 'lodash';
+import { load as parseYaml } from 'js-yaml';
 import { Database } from 'src/modules/database/models/database';
 import { plainToInstance } from 'class-transformer';
 import {
@@ -426,10 +427,89 @@ export class DatabaseImportService {
     let databases = DatabaseImportService.parseJson(data);
 
     if (!databases) {
+      databases = DatabaseImportService.parseYamlFile(data);
+    }
+
+    if (!databases) {
       databases = DatabaseImportService.parseBase64(data);
     }
 
     return databases;
+  }
+
+  /**
+   * Parse a YAML import file.
+   *
+   * Accepts either a bare list of connections (same shape as the JSON export),
+   * a document with a top-level `databases:` list, or a document with a
+   * `clusters:` list (the declarative servers/clusters schema). Cluster entries
+   * are normalized to the import field shape (`sentinelMaster`, `caCert`, …).
+   */
+  static parseYamlFile(data: string): any {
+    try {
+      return DatabaseImportService.normalizeImportData(parseYaml(data));
+    } catch (e) {
+      return null;
+    }
+  }
+
+  static normalizeImportData(parsed: any): any {
+    if (Array.isArray(parsed)) {
+      return parsed;
+    }
+
+    if (parsed && typeof parsed === 'object') {
+      if (Array.isArray(parsed.databases)) {
+        return parsed.databases;
+      }
+      if (Array.isArray(parsed.clusters)) {
+        return parsed.clusters.map(DatabaseImportService.clusterToImportItem);
+      }
+    }
+
+    return null;
+  }
+
+  static clusterToImportItem(cluster: any): any {
+    if (!cluster || typeof cluster !== 'object') {
+      return cluster;
+    }
+
+    const master = cluster.master ?? {};
+    const sentinelMaster =
+      cluster.sentinelMaster ??
+      (master.name
+        ? {
+            name: master.name,
+            username: master.username ?? cluster.username,
+            password: master.password ?? cluster.password,
+          }
+        : undefined);
+
+    let caCert = cluster.caCert;
+    if (!caCert && cluster.caCertBase64) {
+      caCert = {
+        certificate: Buffer.from(cluster.caCertBase64, 'base64').toString(),
+      };
+    }
+
+    return {
+      name: cluster.name,
+      host: cluster.host,
+      port: cluster.port,
+      db: cluster.db,
+      username: cluster.username,
+      password: cluster.password,
+      tls: cluster.tls,
+      verifyServerCert: cluster.verifyServerCert,
+      tlsServername: cluster.tlsServername,
+      type: cluster.type,
+      sentinelMaster,
+      caCert,
+      compressor: cluster.compressor,
+      tags: cluster.tags,
+      environment: cluster.environment,
+    };
   }
 
   static parseBase64(data: string): any {

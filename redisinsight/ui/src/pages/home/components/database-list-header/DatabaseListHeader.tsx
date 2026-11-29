@@ -14,7 +14,7 @@ import PromoLink from 'uiSrc/components/promo-link/PromoLink'
 import { FeatureFlagComponent, OAuthSsoHandlerDialog } from 'uiSrc/components'
 import { getPathToResource } from 'uiSrc/services/resourcesService'
 import { ContentCreateRedis } from 'uiSrc/slices/interfaces/content'
-import { CREATE_CLOUD_DB_ID, HELP_LINKS } from 'uiSrc/pages/home/constants'
+import { HELP_LINKS } from 'uiSrc/pages/home/constants'
 import { contentSelector } from 'uiSrc/slices/content/create-redis-buttons'
 import { appFeatureFlagsFeaturesSelector } from 'uiSrc/slices/app/features'
 import { getContentByFeature } from 'uiSrc/utils/content'
@@ -29,11 +29,10 @@ import {
 import { usePermissions } from 'uiSrc/components/hooks/usePermissions'
 import { FlexItem, Row } from 'uiSrc/components/base/layout/flex'
 import { Spacer } from 'uiSrc/components/base/layout/spacer'
-import { EmptyButton, PrimaryButton } from 'uiSrc/components/base/forms/buttons'
+import { EmptyButton } from 'uiSrc/components/base/forms/buttons'
 import { PlusIcon } from 'uiSrc/components/base/icons'
 import ColumnsConfigPopover from 'uiSrc/components/columns-config/ColumnsConfigPopover'
 import { useTranslation } from 'uiSrc/i18n'
-import handleClickFreeCloudDb from './handleClickFreeCloudDb'
 import SearchDatabasesList from '../search-databases-list'
 
 import styles from './styles.module.scss'
@@ -114,19 +113,6 @@ const DatabaseListHeader = ({ onAddInstance }: Props) => {
     })
   }
 
-  const AddCloudInstanceButton = () => (
-    <FeatureFlagComponent
-      name={[FeatureFlags.enhancedCloudUI, FeatureFlags.cloudAds]}
-    >
-      <PrimaryButton
-        onClick={handleClickFreeCloudDb}
-        data-testid={`${CREATE_CLOUD_DB_ID}-button`}
-      >
-        {t('home.header.button.createCloudDb')}
-      </PrimaryButton>
-    </FeatureFlagComponent>
-  )
-
   const AddLocalInstanceButton = () => (
     <FeatureFlagComponent name={FeatureFlags.databaseManagement}>
       <EmptyButton
@@ -185,12 +171,7 @@ const DatabaseListHeader = ({ onAddInstance }: Props) => {
         gap="s"
       >
         <FlexItem direction="row" $gap="m">
-          {canCreateDatabase && (
-            <>
-              <AddCloudInstanceButton />
-              <AddLocalInstanceButton />
-            </>
-          )}
+          {canCreateDatabase && <AddLocalInstanceButton />}
         </FlexItem>
         {!loading && !isEmpty(data) && (
           <FlexItem className={cx(styles.promo)}>

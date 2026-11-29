@@ -181,6 +181,7 @@ const ImportDatabase = (props: Props) => {
                   isInvalid={isInvalid}
                   onChange={onFileChange}
                   display="large"
+                  accept=".json,.yaml,.yml"
                   data-testid="import-file-modal-filepicker"
                   aria-label={t('home.importDatabase.filePicker.ariaLabel')}
                 />

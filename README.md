@@ -30,6 +30,8 @@ redis-ui adds exactly that, without changing how you use RedisInsight day to day
 | **Permission-aware UI** | Controls you cannot use are hidden or disabled — the UI never invites a 403. |
 | **Fail-closed** | If RBAC is enabled and a principal matches no role, it gets nothing. A broken policy refuses to boot rather than silently allowing everything. |
 | **Sentinel + TLS** | Full Sentinel discovery over TLS with hostname verification left **on**. |
+| **Declarative YAML** | Auth, RBAC and the server/cluster list live in three YAML files (`auth.yaml`, `rbac.yaml`, `clusters.yaml`) using Redis Feature Form’s vocabulary. |
+| **Import from file** | Restore connections from JSON **or YAML** ("Import from file"), including the declarative `clusters:` schema. |
 
 Single-user behaviour is the **default** and is unchanged: with `RI_AUTH_MODE` unset, redis-ui
 behaves exactly like upstream RedisInsight.
@@ -58,10 +60,10 @@ Open <http://localhost:5540> and sign in with one of the demo identities:
 
 | User | Password | Keycloak group | Role | Effect |
 | --- | --- | --- | --- | --- |
-| `alice` | `alice123` | `/ri-admin` | `platform-admin` | everything |
+| `alice` | `alice123` | `/ri-admin` | `global_admin` | everything |
 | `bob` | `bob123` | `/ri-viewer` | `viewer` | read/connect only |
 | `carol` | `carol123` | `/ri-operator` | `operator` | operate the data plane, cannot add/remove clusters |
-| `dave` | `dave123` | `/sentinel-alpha/ri-alpha-admin`, `/ri-beta-readonly` | `alpha-admin` + `beta-readonly` | full control of **alpha**, read-only on **beta**, limited to indexes `[0,1]` on beta |
+| `dave` | `dave123` | `/sentinel-alpha/ri-alpha-admin`, `/ri-beta-readonly` | `workspace_admin` + `model` | full control of **alpha**, read-only on **beta**, limited to indexes `[0,1]` on beta |
 | `erin` | `erin123` | *(none)* | *(none)* | nothing — fail-closed |
 
 `dave` is the interesting one: his access is scoped *per cluster* (and per index), which is the
@@ -75,7 +77,8 @@ See [`dev-environment/`](dev-environment/) for the stand, the test harnesses and
 
 ## Configuration
 
-All settings are environment variables; see
+Settings may be provided in a YAML file (preferred, Feature-Form-style) or as
+per-field environment variables; see
 [`internal-design-notes/architecture/00-ARCHITECTURE.md`](internal-design-notes/architecture/00-ARCHITECTURE.md)
 for the full rationale.
 
@@ -83,6 +86,7 @@ for the full rationale.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
+| `RI_AUTH_CONFIG_FILE` | — | auth YAML (`auth:` block); wins over env |
 | `RI_AUTH_MODE` | `single-user` | `single-user` (upstream behaviour) or `oidc` |
 | `RI_OIDC_ISSUER` | — | expected `iss` claim (the URL users see) |
 | `RI_OIDC_AUTHORIZATION_ENDPOINT` | — | browser-facing authorize URL |
@@ -100,42 +104,69 @@ for the full rationale.
 > users are redirected to a public one. The endpoints above are configured individually for
 > exactly that reason; pin the provider's public hostname so `iss` stays stable.
 
-### Authorization
+### YAML configuration (Feature-Form-style)
+
+Authentication, RBAC and the server/cluster list are configured in **dedicated
+files**, mirroring Redis Feature Form. Auth (`RI_AUTH_CONFIG_FILE`) uses the
+`auth:` block:
+
+```yaml
+auth:
+  deploymentID: redis-ui-prod
+  interactive:
+    enabled: true
+    clientIDs: [redisinsight]
+    groups: { source: id_token, claim: groups }
+  oidcIssuerURL: https://idp.example.com/realms/redis-ui
+  oidcCLIClientID: redisinsight
+  oidcCLIScopes: "openid profile email"
+  oidcEndpoints:                 # RedisInsight extension (split-horizon)
+    authorizationEndpoint: https://idp.example.com/realms/redis-ui/protocol/openid-connect/auth
+    tokenEndpoint: https://idp.example.com/realms/redis-ui/protocol/openid-connect/token
+    jwksUri: https://idp.example.com/realms/redis-ui/protocol/openid-connect/certs
+  clientSecret: ...
+  bootstrapGlobalAdmins:         # seeds the built-in global_admin role
+    - { principalType: group, principalID: /ri-admin }
+  session: { secret: ..., ttlSeconds: 3600 }   # RedisInsight extension
+```
+
+RBAC (`RI_RBAC_CONFIG_FILE`) uses a separate `rbac:` document — see
+[Policy shape](#policy-shape). Complete examples:
+[`dev-environment/stand/ri/auth.yaml`](dev-environment/stand/ri/auth.yaml) and
+[`dev-environment/stand/ri/rbac.yaml`](dev-environment/stand/ri/rbac.yaml).
+
+### Authorization (legacy env / policy sources)
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `RI_RBAC_ENABLED` | `false` | master switch |
-| `RI_RBAC_CONFIG_FILE` | — | path to a policy file (wins over the inline form) |
-| `RI_RBAC_CONFIG` | — | policy as inline JSON |
+| `RI_RBAC_CONFIG_FILE` | — | RBAC policy (YAML `rbac:` doc, bare YAML, or JSON) |
+| `RI_RBAC_ENABLED` | `false` | master switch (legacy) |
+| `RI_RBAC_CONFIG` | — | legacy: policy as inline JSON |
+| `RI_DATABASES_CONFIG_FILE` | — | servers/clusters YAML added at startup |
 
 ### Policy shape
 
-```jsonc
-{
-  "enabled": true,
-  "groupClaim": "groups",
-  "groupNormalization": { "stripLeadingSlash": true, "lowercase": false },
-  "failClosed": true,
-  "roles": [
-    {
-      "name": "alpha-admin",
-      "scope": {
-        "databases": ["sentinel-alpha"],   // "*" | id | name | "prod-*" | "re:<regex>"
-        "tags": ["env:production"],        // match by tag when the fleet is large
-        "indexes": [0, 1]                  // optional logical-DB allow-list
-      },
-      "subjects": [
-        { "provider": "oidc", "type": "group",
-          "value": "/sentinel-alpha/ri-alpha-admin", "match": "path" }
-      ],
-      "permissions": [
-        { "resource": "database", "actions": ["view", "connect"] },
-        { "resource": "browser",  "value": ".*", "actions": ["view", "edit"] },
-        { "resource": "workbench", "value": ".*", "actions": ["view", "execute"] }
-      ]
-    }
-  ]
-}
+The five role IDs are the built-in roles of Redis Feature Form: `viewer`,
+`operator`, `workspace_admin`, `global_admin`, `model`.
+
+```yaml
+rbac:
+  enabled: true
+  groupClaim: groups
+  groupNormalization: { stripLeadingSlash: true, lowercase: false }
+  failClosed: true
+  roles:
+    - name: workspace_admin
+      scope:
+        databases: [sentinel-alpha]     # "*" | id | name | "prod-*" | "re:<regex>"
+        tags: [env:production]          # match by tag when the fleet is large
+        indexes: [0, 1]                 # optional logical-DB allow-list
+      subjects:
+        - { provider: oidc, type: group, value: /sentinel-alpha/ri-alpha-admin, match: path }
+      permissions:
+        - { resource: database, actions: [view, connect] }
+        - { resource: browser, value: ".*", actions: [view, edit] }
+        - { resource: workbench, value: ".*", actions: [view, execute] }
 ```
 
 * **Actions**: `ALL` expands to every action of the resource at load time.
@@ -150,12 +181,67 @@ Ready-to-adapt policies: [`examples/rbac/`](examples/rbac/).
 
 ---
 
+### Servers & clusters (`clusters.yaml`)
+
+`RI_DATABASES_CONFIG_FILE` points at a declarative list of servers/clusters added
+at startup (idempotent: re-applied on boot, removed when deleted from the file).
+`type` is `standalone`, `sentinel` or `cluster`:
+
+```yaml
+clusters:
+  - name: sentinel-alpha
+    type: sentinel
+    host: redis-a-sentinel-1
+    port: 26379
+    password: redispw
+    tls: true
+    verifyServerCert: true
+    caCertFile: /certs/ca.crt      # or caCert.certificate / caCertBase64
+    master: { name: alpha, password: redispw }
+  - name: local-standalone
+    type: standalone
+    host: redis
+    port: 6379
+```
+
+See [`dev-environment/stand/ri/clusters.yaml`](dev-environment/stand/ri/clusters.yaml).
+
+### Importing connections (JSON or YAML)
+
+**Import from file** accepts JSON or YAML. YAML may be:
+
+- a bare list of connections (the same shape as the JSON export);
+- a document with a top-level `databases:` list;
+- a document with a `clusters:` list (the same schema as `clusters.yaml`) — each entry is
+  normalized to a connection (`sentinelMaster`, `caCert`, …).
+
+```yaml
+# bare list (also supported: `databases:` or `clusters:`)
+- name: orders-sentinel
+  host: sentinel-1.example.com
+  port: 26379
+  tls: true
+  verifyServerCert: true
+  sentinelMaster: { name: orders, password: change-me }
+```
+
+See [`examples/import/databases.yaml`](examples/import/databases.yaml).
+
+### UI changes vs upstream
+
+The fork trims Redis Cloud marketing from the UI: the “Create FREE Cloud database” button
+(databases list) and the cloud tile in the sidebar are removed, as are the “Discover Cloud
+databases” tile and the Azure connectivity option. The sidebar “Star us on GitHub” link points
+at this fork.
+
 ## Examples
 
 | Example | What it shows |
 | --- | --- |
 | [`examples/rbac/`](examples/rbac/) | seven policies: admin, viewer, operator, per-cluster, per-index, tag-scoped, combined |
 | [`examples/keycloak/`](examples/keycloak/) | a working Keycloak realm + how groups map to roles (including nested groups) |
+| [`examples/clusters.yaml`](examples/clusters.yaml) | declarative servers/clusters for `RI_DATABASES_CONFIG_FILE` (standalone / sentinel / cluster) |
+| [`examples/import/`](examples/import/) | sample YAML/JSON import files for “Import from file” |
 | [`examples/compose/`](examples/compose/) | a minimal deployment: redis-ui + Keycloak + Postgres + a Redis instance |
 
 ---

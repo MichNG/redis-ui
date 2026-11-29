@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { readFileSync } from 'fs';
+import { load as parseYaml } from 'js-yaml';
 import config, { Config } from 'src/utils/config';
 import {
   RBAC_DENY_AUDIT_LIMIT,
@@ -47,7 +48,9 @@ export class RbacService {
 
   constructor() {
     const rbacConfig = config.get('rbac') as Config['rbac'];
-    this.policy = compilePolicy(this.resolveRawPolicy(rbacConfig));
+    this.policy = compilePolicy(
+      this.applyBootstrapAdmins(this.resolveRawPolicy(rbacConfig)),
+    );
 
     this.logger.log(
       `RBAC ${this.policy.enabled ? 'enabled' : 'disabled'} (roles: ${
@@ -57,15 +60,21 @@ export class RbacService {
   }
 
   /**
-   * Policy source is either an inline JSON document (`RI_RBAC_CONFIG`) or a file
-   * (`RI_RBAC_CONFIG_FILE`). The file wins when both are present: it can be
-   * updated without regenerating the deployment manifest.
+   * Policy source is one of:
+   *  - a YAML file (`RI_RBAC_CONFIG_FILE`; bare policy or an `rbac:` section),
+   *  - a JSON file (`RI_RBAC_CONFIG_FILE`), or
+   *  - an inline JSON document (`RI_RBAC_CONFIG`).
+   *
+   * After loading, `auth.bootstrapGlobalAdmins` (from `RI_AUTH_CONFIG_FILE`) is
+   * folded in to seed the built-in `global_admin` role, as Feature Form does.
    */
   private resolveRawPolicy(rbacConfig: Config['rbac']): Partial<CompiledPolicy> {
     const file = rbacConfig?.configFile;
     if (file) {
+      let parsed: any;
       try {
-        return JSON.parse(readFileSync(file, 'utf8'));
+        const raw = readFileSync(file, 'utf8');
+        parsed = /\.ya?ml$/i.test(file) ? parseYaml(raw) : JSON.parse(raw);
       } catch (error) {
         throw new Error(
           `RBAC configuration file "${file}" could not be read or parsed: ${
@@ -73,6 +82,11 @@ export class RbacService {
           }`,
         );
       }
+      // Accept either a bare policy or a document with an `rbac:` section.
+      if (parsed && typeof parsed === 'object' && parsed.rbac && !parsed.roles) {
+        return parsed.rbac;
+      }
+      return parsed;
     }
 
     const inline = rbacConfig?.configInline;
@@ -87,6 +101,103 @@ export class RbacService {
     }
 
     return { enabled: rbacConfig?.enabled === true, roles: [] };
+  }
+
+  /**
+   * Feature Form: `auth.bootstrapGlobalAdmins` grants `global_admin` to the
+   * listed principals at startup. Those subjects are seeded into the built-in
+   * `global_admin` role (created with full permissions if it is absent).
+   */
+  private applyBootstrapAdmins(
+    raw: Partial<CompiledPolicy> | undefined,
+  ): Partial<CompiledPolicy> {
+    const auth = config.get('auth') as Config['auth'];
+    const admins = (auth as any)?.bootstrapGlobalAdmins as
+      | Array<{ principalType: string; principalID: string }>
+      | undefined;
+
+    if (!Array.isArray(admins) || admins.length === 0) {
+      return raw ?? {};
+    }
+
+    const document: any = { ...(raw ?? {}) };
+    document.roles = Array.isArray(document.roles) ? [...document.roles] : [];
+
+    const index = document.roles.findIndex(
+      (entry: any) => entry.name === 'global_admin',
+    );
+    let role: any;
+    if (index >= 0) {
+      role = {
+        ...document.roles[index],
+        subjects: Array.isArray(document.roles[index].subjects)
+          ? [...document.roles[index].subjects]
+          : [],
+      };
+      document.roles[index] = role;
+    } else {
+      role = {
+        name: 'global_admin',
+        scope: { databases: ['*'] },
+        subjects: [],
+        permissions: this.globalAdminPermissions(),
+      };
+      document.roles.push(role);
+    }
+
+    const seen = new Set(
+      role.subjects.map((subject: any) => `${subject.type}:${subject.value}`),
+    );
+
+    for (const admin of admins) {
+      const principalID = String(admin?.principalID ?? '').trim();
+      if (!principalID) {
+        throw new Error(
+          'auth.bootstrapGlobalAdmins entries require a non-empty principalID',
+        );
+      }
+      if (admin.principalType === 'service_account') {
+        this.logger.warn(
+          `bootstrapGlobalAdmins: service_account "${principalID}" is not supported by this fork; skipping`,
+        );
+        continue;
+      }
+      if (admin.principalType !== 'user' && admin.principalType !== 'group') {
+        throw new Error(
+          `auth.bootstrapGlobalAdmins: principalType must be user or group, got "${admin.principalType}"`,
+        );
+      }
+      const key = `${admin.principalType}:${principalID}`;
+      if (seen.has(key)) {
+        continue;
+      }
+      role.subjects.push({
+        provider: 'oidc',
+        type: admin.principalType,
+        value: principalID,
+        match: 'exact',
+      });
+      seen.add(key);
+    }
+
+    if (role.subjects.length === 0) {
+      throw new Error(
+        'auth.bootstrapGlobalAdmins produced no usable subjects for global_admin',
+      );
+    }
+
+    return document;
+  }
+
+  /** Every action of every resource — the fixed permission set of `global_admin`. */
+  private globalAdminPermissions(): Array<{
+    resource: RbacResource;
+    actions: RbacAction[];
+  }> {
+    return (Object.keys(RBAC_RESOURCES) as RbacResource[]).map((resource) => ({
+      resource,
+      actions: ['ALL'] as RbacAction[],
+    }));
   }
 
   public get isEnabled(): boolean {
@@ -105,7 +216,9 @@ export class RbacService {
   /** Re-reads the policy from its configured source. Used on SIGHUP / in tests. */
   public reload(): void {
     const rbacConfig = config.get('rbac') as Config['rbac'];
-    this.policy = compilePolicy(this.resolveRawPolicy(rbacConfig));
+    this.policy = compilePolicy(
+      this.applyBootstrapAdmins(this.resolveRawPolicy(rbacConfig)),
+    );
   }
 
   // --------------------------------------------------------------- decisions

@@ -58,19 +58,6 @@ const ConnectivityOptions = (props: Props) => {
         <Text color="primary">{t('addDatabase.cloud.title')}</Text>
         <Spacer />
         <Grid gap="l" columns={3} responsive>
-          <FlexItem>
-            <StyledConnectivityLink
-              onClick={() => onClickOption(AddDbType.cloud)}
-              data-testid="discover-cloud-btn"
-            >
-              <Col align="center" gap="s">
-                <StyledIcon type="CloudIcon" size="xl" />
-                <Text color="primary">
-                  {t('addDatabase.cloud.addDatabases')}
-                </Text>
-              </Col>
-            </StyledConnectivityLink>
-          </FlexItem>
           <FeatureFlagComponent name={FeatureFlags.cloudAds}>
             <FlexItem>
               <OAuthSsoHandlerDialog>

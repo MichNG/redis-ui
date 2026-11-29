@@ -6,12 +6,18 @@ export interface OidcResolvedConfig {
   tokenEndpoint: string;
   jwksUri: string;
   endSessionEndpoint?: string;
+  userinfoEndpoint?: string;
   clientId: string;
+  /** Accepted ID-token audiences (`auth.interactive.clientIDs`). */
+  audiences: string[];
   clientSecret: string;
   redirectUri: string;
   postLogoutRedirectUri?: string;
   scopes: string[];
   groupsClaim: string;
+  /** Where group names are read from: the ID token or the UserInfo endpoint. */
+  groupsSource: 'id_token' | 'userinfo';
+  allowHTTP: boolean;
   tlsCaFile?: string;
   clockToleranceSec: number;
   sessionSecret: string;
@@ -69,24 +75,47 @@ export const resolveOidcConfig = (): OidcResolvedConfig => {
     'RI_SESSION_SECRET (required to sign the session cookie)',
   );
 
+  const allowHTTP = auth?.allowHTTP === true;
+  // Feature Form rejects a plain-http issuer unless auth.allowHTTP is set.
+  if (!allowHTTP && /^http:\/\//i.test(issuer)) {
+    throw new OidcConfigError(
+      `OIDC issuer "${issuer}" must be an https:// URL (set auth.allowHTTP: true for development only)`,
+    );
+  }
+
+  const audiences =
+    Array.isArray(oidc.audiences) && oidc.audiences.length
+      ? oidc.audiences.map((id: string) => String(id))
+      : [clientId];
+
   return {
     issuer,
     authorizationEndpoint: required(
       oidc.authorizationEndpoint,
-      'RI_OIDC_AUTHORIZATION_ENDPOINT',
+      'RI_OIDC_AUTHORIZATION_ENDPOINT (or auth.oidcEndpoints.authorizationEndpoint)',
     ),
-    tokenEndpoint: required(oidc.tokenEndpoint, 'RI_OIDC_TOKEN_ENDPOINT'),
-    jwksUri: required(oidc.jwksUri, 'RI_OIDC_JWKS_URI'),
+    tokenEndpoint: required(
+      oidc.tokenEndpoint,
+      'RI_OIDC_TOKEN_ENDPOINT (or auth.oidcEndpoints.tokenEndpoint)',
+    ),
+    jwksUri: required(
+      oidc.jwksUri,
+      'RI_OIDC_JWKS_URI (or auth.oidcEndpoints.jwksUri)',
+    ),
     endSessionEndpoint: oidc.endSessionEndpoint,
+    userinfoEndpoint: oidc.userinfoEndpoint,
     clientId,
+    audiences,
     clientSecret,
     redirectUri,
     postLogoutRedirectUri: oidc.postLogoutRedirectUri,
-    scopes: (oidc.scopes ?? 'openid,profile,email')
-      .split(',')
+    scopes: (oidc.scopes ?? 'openid profile email')
+      .split(/[\s,]+/)
       .map((scope: string) => scope.trim())
       .filter(Boolean),
     groupsClaim: oidc.groupsClaim || 'groups',
+    groupsSource: oidc.groupsSource === 'userinfo' ? 'userinfo' : 'id_token',
+    allowHTTP,
     tlsCaFile: oidc.tlsCaFile,
     clockToleranceSec: Number(oidc.clockToleranceSec) || DEFAULT_CLOCK_TOLERANCE_SEC,
     sessionSecret,

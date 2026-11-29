@@ -1,0 +1,71 @@
+# Redis UI — authentication configuration
+#
+# Dedicated auth file (RI_AUTH_CONFIG_FILE). The `auth:` block mirrors Redis
+# Feature Form's Helm chart:
+#   - `auth.interactive` / `auth.oidcIssuerURL` / `auth.oidcCLI*` enable paired
+#     OIDC sign-in and describe the CLI/SDK client.
+#   - `auth.bootstrapGlobalAdmins` seeds the first deployment-wide admin(s) into
+#     the built-in `global_admin` role (the RBAC policy lives in rbac.yaml).
+#
+# RedisInsight-specific keys live in the extension blocks `auth.oidcEndpoints`
+# (split-horizon URLs) and `auth.session`.
+#
+# Load with:  RI_AUTH_CONFIG_FILE=/config/auth.yaml
+
+auth:
+  # Stable identifier for this deployment (Feature Form: auth.deploymentID).
+  deploymentID: redis-ui-stand
+
+  # Paired OIDC sign-in for the dashboard / CLI (Feature Form: auth.interactive).
+  # `clientIDs` lists every audience an accepted ID token may carry.
+  interactive:
+    enabled: true
+    clientIDs:
+      - redisinsight
+    groups:
+      source: id_token        # id_token | userinfo
+      claim: groups
+
+  # Identity provider issuer, exactly as it appears in the discovery document.
+  oidcIssuerURL: http://localhost:8180/realms/redis-ui
+  allowHTTP: true             # development only: plain-http issuer
+
+  # CLI / SDK sign-in client (Feature Form: auth.oidcCLI*).
+  oidcCLIClientID: redisinsight
+  oidcCLIScopes: "openid profile email"
+  oidcCLILoginMethods: "authorization_code_pkce"
+  oidcCLIRedirectURI: http://localhost:5540/api/auth/callback
+
+  # --- RedisInsight extension: split-horizon endpoints ---------------------
+  # RedisInsight configures each endpoint explicitly instead of reading the
+  # discovery document, so the server may reach the IdP over an internal
+  # hostname while browsers are redirected to the public one.
+  oidcEndpoints:
+    authorizationEndpoint: http://localhost:8180/realms/redis-ui/protocol/openid-connect/auth
+    tokenEndpoint: http://keycloak:8080/realms/redis-ui/protocol/openid-connect/token
+    jwksUri: http://keycloak:8080/realms/redis-ui/protocol/openid-connect/certs
+    endSessionEndpoint: http://localhost:8180/realms/redis-ui/protocol/openid-connect/logout
+    postLogoutRedirectUri: http://localhost:5540/
+
+  clientSecret: redisinsight-secret
+  tlsCaFile: /certs/ca.crt
+  cacheTTLSeconds: 60
+
+  # Bootstrap the first deployment-wide administrator(s) (Feature Form:
+  # auth.bootstrapGlobalAdmins). Each entry grants the built-in `global_admin`
+  # role; `principalType` is user | group and `principalID` is the exact IdP
+  # subject or group name.
+  bootstrapGlobalAdmins:
+    - principalType: group
+      principalID: /ri-admin
+
+  # Accepted for configuration parity with Feature Form; this fork does not
+  # implement machine credentials, so they stay disabled.
+  machineAuthEnabled: false
+  machineAudience: featureform-api
+
+  # --- RedisInsight extension: server-side session cookie ----------------
+  session:
+    secret: redis-ui-stand-session-secret-change-me
+    ttlSeconds: 3600
+    cookieName: ri_session

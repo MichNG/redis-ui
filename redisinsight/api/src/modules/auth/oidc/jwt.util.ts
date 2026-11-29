@@ -226,7 +226,8 @@ const ALG_TO_DIGEST: Record<string, string> = {
 export interface VerifyIdTokenOptions {
   jwksUri: string;
   issuer: string;
-  audience: string;
+  /** A single expected audience or a list of accepted audiences. */
+  audience: string | string[];
   nonce?: string;
   clockToleranceSec?: number;
   caFile?: string;
@@ -299,9 +300,14 @@ export const verifyIdToken = async (
   }
 
   const audiences = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
-  if (!audiences.includes(options.audience)) {
+  const expected = Array.isArray(options.audience)
+    ? options.audience
+    : [options.audience];
+  if (!audiences.some((audience) => expected.includes(audience))) {
     throw new Error(
-      `ID token audience mismatch: expected "${options.audience}", got "${audiences.join(',')}"`,
+      `ID token audience mismatch: expected one of [${expected.join(
+        ',',
+      )}], got "${audiences.join(',')}"`,
     );
   }
 

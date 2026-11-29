@@ -43,6 +43,19 @@ Two details make TLS verification possible rather than merely "enabled":
 RedisInsight already sets `sentinelTLS` and `enableTLSForSentinelMode` from the
 instance's `tls` flag, so no connector change was required.
 
+## Configuration files (`ri/`)
+
+Authentication, RBAC and the server/cluster list are three separate YAML files, mounted at
+`/config` and selected by env vars:
+
+| File | Env | Contents |
+| --- | --- | --- |
+| `ri/auth.yaml` | `RI_AUTH_CONFIG_FILE` | `auth:` block (OIDC issuer, client, scopes, bootstrap admins, session) |
+| `ri/rbac.yaml` | `RI_RBAC_CONFIG_FILE` | `rbac:` policy with the five built-in role IDs |
+| `ri/clusters.yaml` | `RI_DATABASES_CONFIG_FILE` | `clusters:` list added at startup (the two Sentinel clusters) |
+
+`Import from file` in the UI accepts JSON or YAML (a bare list, `databases:` or `clusters:`).
+
 ## Usage
 
 ```bash
@@ -64,10 +77,10 @@ Then open <http://localhost:5540> and sign in with one of the test identities.
 
 | User | Password | Keycloak group | Effective RBAC role | What they can see |
 | --- | --- | --- | --- | --- |
-| `alice` | `alice123` | `/ri-admin` | `platform-admin` | everything, all clusters |
+| `alice` | `alice123` | `/ri-admin` | `global_admin` | everything, all clusters |
 | `bob` | `bob123` | `/ri-viewer` | `viewer` | read/connect on all, no writes |
 | `carol` | `carol123` | `/ri-operator` | `operator` | data-plane operations, cannot add/remove clusters |
-| `dave` | `dave123` | `/sentinel-alpha/ri-alpha-admin`, `/ri-beta-readonly` | `alpha-admin` + `beta-readonly` | full control of **alpha**, read-only on **beta** |
+| `dave` | `dave123` | `/sentinel-alpha/ri-alpha-admin`, `/ri-beta-readonly` | `workspace_admin` + `model` | full control of **alpha**, read-only on **beta** |
 | `erin` | `erin123` | *(none)* | *(none)* | nothing — fail-closed |
 
 `dave` is the interesting one: his scope is *per cluster*, which is the whole

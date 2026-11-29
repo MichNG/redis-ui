@@ -212,26 +212,14 @@ services:
       # the plain strategy is selected).
       RI_ACCEPT_TERMS_AND_CONDITIONS: "true"
       # ---- OIDC / RBAC (fork) ----
-      # Split-horizon: the API talks to Keycloak over the docker network, the
-      # browser is redirected to the published hostname. Both must agree on the
-      # issuer, which KC_HOSTNAME pins to the public URL.
-      RI_AUTH_MODE: ${RI_AUTH_MODE:-oidc}
-      RI_RBAC_ENABLED: ${RI_RBAC_ENABLED:-true}
-      RI_OIDC_ISSUER: http://localhost:8180/realms/redis-ui
-      RI_OIDC_AUTHORIZATION_ENDPOINT: http://localhost:8180/realms/redis-ui/protocol/openid-connect/auth
-      RI_OIDC_TOKEN_ENDPOINT: http://keycloak:8080/realms/redis-ui/protocol/openid-connect/token
-      RI_OIDC_JWKS_URI: http://keycloak:8080/realms/redis-ui/protocol/openid-connect/certs
-      RI_OIDC_END_SESSION_ENDPOINT: http://localhost:8180/realms/redis-ui/protocol/openid-connect/logout
-      RI_OIDC_CLIENT_ID: redisinsight
-      RI_OIDC_CLIENT_SECRET: redisinsight-secret
-      RI_OIDC_REDIRECT_URI: http://localhost:5540/api/auth/callback
-      RI_OIDC_POST_LOGOUT_REDIRECT_URI: http://localhost:5540/
-      RI_OIDC_SCOPES: openid,profile,email
-      RI_OIDC_GROUPS_CLAIM: groups
-      RI_OIDC_TLS_CA_FILE: /certs/ca.crt
-      RI_RBAC_CONFIG_FILE: /config/rbac.json
-      RI_SESSION_SECRET: redis-ui-stand-session-secret-change-me
-      RI_SESSION_TTL_SECONDS: "3600"
+      # Authentication and authorization are configured in two dedicated YAML
+      # files, mirroring Redis Feature Form: `auth.yaml` (auth:) and
+      # `rbac.yaml` (rbac:). Split-horizon endpoints live in auth.yaml too (the
+      # API reaches Keycloak over the docker network, the browser is redirected
+      # to the published hostname).
+      RI_AUTH_CONFIG_FILE: /config/auth.yaml
+      RI_RBAC_CONFIG_FILE: /config/rbac.yaml
+      RI_DATABASES_CONFIG_FILE: /config/clusters.yaml
       NODE_EXTRA_CA_CERTS: /certs/ca.crt
     volumes:
       - ./ri:/config:ro

@@ -1,0 +1,58 @@
+# RBAC policy fragment — load with RI_RBAC_CONFIG_FILE, or paste under `rbac:`
+# in your RBAC config file (mirrors Redis Feature Form role IDs).
+rbac:
+  enabled: true
+  groupClaim: groups
+  groupNormalization:
+    stripLeadingSlash: true
+  failClosed: true
+  roles:
+  - name: operator
+    scope:
+      databases:
+      - '*'
+    subjects:
+    - provider: oidc
+      type: group
+      value: /ri-operator
+      match: exact
+    permissions:
+    - resource: database
+      actions:
+      - view
+      - connect
+      - test
+    - resource: browser
+      value: .*
+      actions:
+      - ALL
+    - resource: workbench
+      value: .*
+      actions:
+      - ALL
+    - resource: pubsub
+      value: .*
+      actions:
+      - ALL
+    - resource: profiler
+      actions:
+      - ALL
+    - resource: slowlog
+      actions:
+      - view
+    - resource: analysis
+      actions:
+      - ALL
+    - resource: cluster_monitor
+      actions:
+      - view
+    - resource: bulk_actions
+      value: .*
+      actions:
+      - ALL
+    - resource: tag
+      actions:
+      - view
+    - resource: notification
+      actions:
+      - view

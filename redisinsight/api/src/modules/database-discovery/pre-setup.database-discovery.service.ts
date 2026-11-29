@@ -106,8 +106,14 @@ export class PreSetupDatabaseDiscoveryService {
       const fileDatabasesToAdd = await discoverFileDatabasesToAdd(
         DIR_CONFIG.preSetupDatabases,
       );
+      // Dedicated servers/clusters YAML file (RI_DATABASES_CONFIG_FILE). Loaded
+      // only when explicitly configured so defaults/unrelated deployments (and
+      // unit tests) keep the historical single-file behaviour.
+      const yamlDatabasesToAdd = process.env.RI_DATABASES_CONFIG_FILE
+        ? await discoverFileDatabasesToAdd(DIR_CONFIG.databasesConfig)
+        : [];
       const databasesToAdd = uniqBy(
-        [...envDatabasesToAdd, ...fileDatabasesToAdd],
+        [...envDatabasesToAdd, ...fileDatabasesToAdd, ...yamlDatabasesToAdd],
         'id',
       );
 

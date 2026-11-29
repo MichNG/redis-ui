@@ -34,12 +34,6 @@ export const CONNECTIVITY_OPTIONS_CONFIG: ConnectivityOptionConfig[] = [
     icon: 'RedisSoftwareIcon',
   },
   {
-    id: 'azure',
-    title: 'addDatabase.option.azure',
-    type: AddDbType.azure,
-    icon: 'CloudIcon',
-  },
-  {
     id: 'import',
     title: 'addDatabase.option.import',
     type: AddDbType.import,

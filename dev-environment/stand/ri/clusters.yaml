@@ -1,0 +1,38 @@
+# Redis UI — servers & clusters to add at startup
+#
+# Dedicated declarative configuration (RI_DATABASES_CONFIG_FILE). Each entry
+# becomes a database/connection when the application starts (idempotent: it is
+# re-applied on boot and cleaned up when removed from this file).
+#
+# type:
+#   standalone — a single Redis server (host/port)
+#   sentinel   — a Sentinel node (host/port) plus the master group to discover
+#   cluster    — an OSS Cluster; `nodes` lists seed nodes (first one bootstraps)
+#
+# Certificates may be inline (`caCert.certificate`), base64 (`caCertBase64`) or a
+# path readable by the API container (`caCertFile`).
+
+clusters:
+  - name: sentinel-alpha
+    type: sentinel
+    host: redis-a-sentinel-1
+    port: 26379
+    password: redispw
+    tls: true
+    verifyServerCert: true
+    caCertFile: /certs/ca.crt
+    master:
+      name: alpha
+      password: redispw
+
+  - name: sentinel-beta
+    type: sentinel
+    host: redis-b-sentinel-1
+    port: 26379
+    password: redispw
+    tls: true
+    verifyServerCert: true
+    caCertFile: /certs/ca.crt
+    master:
+      name: beta
+      password: redispw

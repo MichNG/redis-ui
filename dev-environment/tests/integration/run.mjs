@@ -45,10 +45,10 @@ const EXPECTED_GROUPS = {
 };
 
 const EXPECTED_ROLES = {
-  alice: ['platform-admin'],
+  alice: ['global_admin'],
   bob: ['viewer'],
   carol: ['operator'],
-  dave: ['alpha-admin', 'beta-readonly'],
+  dave: ['workspace_admin', 'model'],
   erin: [],
 };
 
@@ -299,7 +299,7 @@ async function daveSection(ctx, sessions) {
     STRICT_DAVE_ALPHA_ONLY ? 'filtered' : 'auto',
   ).toLowerCase();
 
-  await checks.run('dave(alpha-admin+beta-readonly): GET /api/databases is scope-filtered', async () => {
+  await checks.run('dave(workspace_admin+model): GET /api/databases is scope-filtered', async () => {
     const res = await dave.get('/api/databases');
 
     if (res.status === 403) {
@@ -332,7 +332,7 @@ async function daveSection(ctx, sessions) {
     }
     assert(
       names.includes('sentinel-alpha'),
-      `dave must see sentinel-alpha (alpha-admin scope); visible=[${names.join(', ')}]`,
+      `dave must see sentinel-alpha (workspace_admin scope); visible=[${names.join(', ')}]`,
     );
     if (STRICT_DAVE_ALPHA_ONLY || expect === 'filtered') {
       assert(
@@ -342,7 +342,7 @@ async function daveSection(ctx, sessions) {
     }
     checks.note(
       `dave visible databases = [${names.join(', ') || '<none>'}] ` +
-        `(beta-readonly grants database.view on sentinel-beta, so beta is expected too; ` +
+        `(model grants database.view on sentinel-beta, so beta is expected too; ` +
         `set STRICT_DAVE_ALPHA_ONLY=1 to demand alpha-only)`,
     );
     return `HTTP 200 visible=[${names.join(', ')}]`;

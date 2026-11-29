@@ -98,7 +98,7 @@ describe('HomePageTemplate', () => {
         username: 'alice',
         userId: 'u-1',
         groups: ['/ri-admin'],
-        roles: ['platform-admin'],
+        roles: ['global_admin'],
       },
       permissions: [],
       loading: false,

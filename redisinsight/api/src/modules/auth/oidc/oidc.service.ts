@@ -56,10 +56,13 @@ export class OidcService {
           tokenEndpoint: '',
           jwksUri: '',
           clientId: '',
+          audiences: [],
           clientSecret: '',
           redirectUri: '',
           scopes: [],
           groupsClaim: 'groups',
+          groupsSource: 'id_token',
+          allowHTTP: true,
           clockToleranceSec: DEFAULT_CLOCK_TOLERANCE_SEC,
           sessionSecret: 'unused-in-single-user-mode',
           sessionTtlSec: 0,
@@ -214,13 +217,28 @@ export class OidcService {
     const claims = await verifyIdToken(tokens.id_token, {
       jwksUri: this.config.jwksUri,
       issuer: this.config.issuer,
-      audience: this.config.clientId,
+      audience: this.config.audiences,
       nonce: transaction.nonce,
       clockToleranceSec: this.config.clockToleranceSec,
       caFile: this.config.tlsCaFile,
     });
 
-    const groups = this.extractGroups(claims as Record<string, unknown>);
+    // Feature Form reads group names from the ID token or, optionally, from the
+    // UserInfo endpoint (`auth.interactive.groups.source`). Merge UserInfo over
+    // the ID-token claims when configured, after proving both refer to the same
+    // subject.
+    let principalClaims: Record<string, unknown> = claims as Record<string, unknown>;
+    if (this.config.groupsSource === 'userinfo' && this.config.userinfoEndpoint) {
+      const userInfo = await this.fetchUserInfo(tokens.access_token);
+      if (userInfo.sub !== undefined && String(userInfo.sub) !== String(claims.sub)) {
+        throw new Error(
+          'UserInfo subject does not match the ID token subject',
+        );
+      }
+      principalClaims = { ...principalClaims, ...userInfo };
+    }
+
+    const groups = this.extractGroups(principalClaims);
 
     return this.sessionStore.create({
       userId: String(claims.sub),
@@ -228,11 +246,33 @@ export class OidcService {
         claims.preferred_username ?? claims.email ?? claims.sub ?? 'unknown',
       ),
       groups,
-      claims: claims as Record<string, unknown>,
+      claims: principalClaims,
       accessToken: tokens.access_token,
       refreshToken: tokens.refresh_token,
       idToken: tokens.id_token,
     });
+  }
+
+  /** Calls the IdP UserInfo endpoint with the access token from the code exchange. */
+  private async fetchUserInfo(accessToken?: string): Promise<Record<string, unknown>> {
+    if (!accessToken) {
+      throw new Error('No access token available for the UserInfo request');
+    }
+    const response = await httpRequest(this.config.userinfoEndpoint as string, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        Accept: 'application/json',
+      },
+      caFile: this.config.tlsCaFile,
+      timeoutMs: 15000,
+    });
+    if (response.status !== 200) {
+      throw new Error(
+        `UserInfo endpoint returned HTTP ${response.status}: ${response.body.slice(0, 200)}`,
+      );
+    }
+    return JSON.parse(response.body) as Record<string, unknown>;
   }
 
   /**

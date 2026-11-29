@@ -1,5 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 import { pathExists, readFile } from 'fs-extra';
+import { load as parseYaml } from 'js-yaml';
 import { Database } from 'src/modules/database/models/database';
 import {
   Compressor,
@@ -209,16 +210,174 @@ export const prepareDatabaseFromFile = async (
   }
 };
 
+const readFileIfPresent = async (path?: string): Promise<string | null> => {
+  try {
+    if (path && (await pathExists(path))) {
+      return (await readFile(path, 'utf8')).toString();
+    }
+  } catch (error) {
+    logger.warn('Unable to read pre setup certificate file', { path });
+  }
+  return null;
+};
+
+/**
+ * Normalizes one entry from a servers/clusters YAML file into the `Database`
+ * shape consumed by the rest of the pre-setup pipeline.
+ *
+ * A plain object (no `type`/`caCertFile`) is treated as a legacy Database entry
+ * and passed through unchanged. A higher-level cluster entry of the form
+ *
+ *   - name: sentinel-alpha
+ *     type: sentinel
+ *     host: redis-a-sentinel-1
+ *     port: 26379
+ *     master: { name: alpha }
+ *     tls: true
+ *     caCertFile: /certs/ca.crt
+ *
+ * is expanded to the corresponding `Database` (`sentinelMaster`, `nodes`, …).
+ */
+export const normalizeClusterEntry = async (
+  entry: any,
+): Promise<Partial<Database> | null> => {
+  if (!entry || typeof entry !== 'object') {
+    return null;
+  }
+
+  const isClusterSpec =
+    'type' in entry ||
+    'caCertFile' in entry ||
+    'caCertBase64' in entry ||
+    'master' in entry ||
+    'nodes' in entry ||
+    'servers' in entry;
+
+  // Legacy/Database-shaped entry: keep it verbatim.
+  if (!isClusterSpec) {
+    return entry as Partial<Database>;
+  }
+
+  const type = String(
+    entry.type ?? (entry.nodes || entry.servers ? 'cluster' : 'standalone'),
+  ).toLowerCase();
+
+  const database: Partial<Database> = {
+    name: entry.name,
+    host: entry.host,
+    port: entry.port !== undefined ? Number(entry.port) : undefined,
+    db: entry.db,
+    username: entry.username,
+    password: entry.password,
+    tls: entry.tls,
+    tlsServername: entry.tlsServername,
+    verifyServerCert: entry.verifyServerCert,
+    compressor: entry.compressor,
+    timeout: entry.timeout,
+    environment: entry.environment,
+    tags: entry.tags,
+  };
+
+  // Always give the entry an id: `populateDefaultValues` derives the CA/client
+  // certificate id from `database.id`, and certificates require a non-empty id.
+  database.id = entry.id !== undefined ? String(entry.id) : uuidv4();
+
+  if (type === 'sentinel') {
+    const master = entry.master ?? {};
+    const masterName = master.name ?? entry.masterName;
+    if (masterName) {
+      database.sentinelMaster = {
+        name: String(masterName),
+        username: master.username ?? entry.username,
+        password: master.password ?? entry.password,
+      } as Database['sentinelMaster'];
+    }
+  }
+
+  if (type === 'cluster') {
+    const servers = entry.nodes ?? entry.servers ?? [];
+    if (Array.isArray(servers) && servers.length) {
+      database.nodes = servers.map((node: any) => ({
+        host: String(node.host),
+        port: Number(node.port) || 6379,
+      })) as Database['nodes'];
+      if (database.host === undefined) {
+        database.host = String(servers[0].host);
+      }
+      if (database.port === undefined) {
+        database.port = Number(servers[0].port) || 6379;
+      }
+    }
+  }
+
+  // Certificates: inline object, base64, or a file path (preferred for YAML).
+  if (entry.caCertFile) {
+    const certificate = await readFileIfPresent(entry.caCertFile);
+    if (certificate) {
+      database.caCert = { certificate } as CaCertificate;
+    }
+  } else if (entry.caCertBase64) {
+    database.caCert = {
+      certificate: Buffer.from(entry.caCertBase64, 'base64').toString(),
+    } as CaCertificate;
+  } else if (entry.caCert) {
+    database.caCert = entry.caCert;
+  }
+
+  if (entry.clientCertFile && entry.clientKeyFile) {
+    const certificate = await readFileIfPresent(entry.clientCertFile);
+    const key = await readFileIfPresent(entry.clientKeyFile);
+    if (certificate && key) {
+      database.clientCert = { certificate, key } as ClientCertificate;
+    }
+  } else if (entry.clientCert) {
+    database.clientCert = entry.clientCert;
+  }
+
+  // Remove undefined keys so validation sees an explicit object.
+  Object.keys(database).forEach((key) => {
+    if (database[key] === undefined) {
+      delete database[key];
+    }
+  });
+
+  return database;
+};
+
+/**
+ * Reads pre-setup databases/servers from a file.
+ *
+ * JSON files keep the historical `Database[]` shape. YAML files may contain a
+ * top-level `clusters:`/`databases:` list (or a bare list) of either
+ * Database-shaped objects or higher-level cluster entries (see
+ * `normalizeClusterEntry`).
+ */
 export const discoverFileDatabasesToAdd = async (
   path: string,
 ): Promise<Database[]> => {
   try {
     if (await pathExists(path)) {
-      const fileData = JSON.parse((await readFile(path, 'utf8')).toString());
+      const raw = (await readFile(path, 'utf8')).toString();
+      const parsed = /\.ya?ml$/i.test(path) ? parseYaml(raw) : JSON.parse(raw);
 
-      return (await Promise.all(fileData.map(prepareDatabaseFromFile))).filter(
-        (v) => !!v,
-      );
+      let entries: any[] = [];
+      if (Array.isArray(parsed)) {
+        entries = parsed;
+      } else if (parsed && Array.isArray(parsed.clusters)) {
+        entries = parsed.clusters;
+      } else if (parsed && Array.isArray(parsed.databases)) {
+        entries = parsed.databases;
+      }
+
+      const normalized = await Promise.all(entries.map(normalizeClusterEntry));
+
+      return (
+        await Promise.all(
+          normalized.filter(Boolean).map((database) =>
+            prepareDatabaseFromFile(database as Database),
+          ),
+        )
+      ).filter((v) => !!v) as Database[];
     }
   } catch (error) {
     // ignore error

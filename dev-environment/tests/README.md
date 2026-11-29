@@ -187,8 +187,8 @@ Exit codes: `0` = all checks passed, `1` = at least one failure / fatal error.
 The brief says *“dave: `GET /api/databases` → ONLY `sentinel-alpha` (scope filtering)”*.
 The shipped policy makes that unobservable:
 
-* `stand/ri/rbac.json` gives dave **two** roles — `alpha-admin` (scope `sentinel-alpha`)
-  **and** `beta-readonly` (`database:[view,connect,test]`, scope `sentinel-beta`). So dave is
+* `stand/ri/rbac.yaml` gives dave **two** roles — `workspace_admin` (scope `sentinel-alpha`)
+  **and** `model` (`database:[view,connect,test]`, scope `sentinel-beta`). So dave is
   *entitled to view beta* as well; a filtered list would contain **both**.
 * The list route `GET /api/databases` carries `@RequirePermissions({resource:'database',actions:['view']})`
   but has **no `:id`**, so `PermissionGuard.resolveTarget()` returns no scope target.
