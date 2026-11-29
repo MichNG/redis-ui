@@ -29,6 +29,7 @@ import { ClientMetadata } from 'src/common/models';
 import { BrowserSerializeInterceptor } from 'src/common/interceptors';
 import { BrowserBaseController } from 'src/modules/browser/browser.base.controller';
 import { IndexDeleteRequestBodyDto } from './dto/index.delete.dto';
+import { RequirePermissions } from 'src/common/decorators/require-permission.decorator';
 
 @ApiTags('Browser: RediSearch')
 @UseInterceptors(BrowserSerializeInterceptor)
@@ -47,6 +48,7 @@ export class RedisearchController extends BrowserBaseController {
   @ApiOkResponse({ type: ListRedisearchIndexesResponse })
   @ApiRedisParams()
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['view'] })
   async list(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
   ): Promise<ListRedisearchIndexesResponse> {
@@ -58,6 +60,7 @@ export class RedisearchController extends BrowserBaseController {
   @ApiRedisParams()
   @HttpCode(201)
   @ApiBody({ type: CreateRedisearchIndexDto })
+  @RequirePermissions({ resource: 'browser', actions: ['create'] })
   async createIndex(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: CreateRedisearchIndexDto,
@@ -71,6 +74,7 @@ export class RedisearchController extends BrowserBaseController {
   @ApiOkResponse({ type: GetKeysWithDetailsResponse })
   @ApiRedisParams()
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['view'] })
   async search(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: SearchRedisearchDto,
@@ -82,6 +86,7 @@ export class RedisearchController extends BrowserBaseController {
   @HttpCode(200)
   @ApiOperation({ description: 'Get index info' })
   @ApiOkResponse({ type: IndexInfoDto })
+  @RequirePermissions({ resource: 'browser', actions: ['view'] })
   async info(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: IndexInfoRequestBodyDto,
@@ -92,6 +97,7 @@ export class RedisearchController extends BrowserBaseController {
   @Delete('')
   @HttpCode(204)
   @ApiOperation({ description: 'Delete index' })
+  @RequirePermissions({ resource: 'browser', actions: ['delete'] })
   async delete(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: IndexDeleteRequestBodyDto,
@@ -103,6 +109,7 @@ export class RedisearchController extends BrowserBaseController {
   @HttpCode(200)
   @ApiOperation({ description: 'Get indexes that cover a given key' })
   @ApiOkResponse({ type: KeyIndexesResponse })
+  @RequirePermissions({ resource: 'browser', actions: ['view'], valueFrom: 'body.key' })
   async getKeyIndexes(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: KeyIndexesDto,

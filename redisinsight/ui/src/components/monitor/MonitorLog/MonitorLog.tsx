@@ -20,6 +20,10 @@ import {
 import { RefreshIcon, DownloadIcon } from 'uiSrc/components/base/icons'
 import { Text } from 'uiSrc/components/base/text'
 import { RiIcon } from 'uiSrc/components/base/icons/RiIcon'
+import { RiTooltip } from 'uiSrc/components'
+import { PermissionAction, PermissionResource } from 'uiSrc/constants'
+import { useInstancePermissions } from 'uiSrc/components/hooks/useInstancePermissions'
+import { useTranslation } from 'uiSrc/i18n'
 import styles from './styles.module.scss'
 
 const PADDINGS_OUTSIDE = 12
@@ -30,6 +34,14 @@ const DOWNLOAD_IFRAME_NAME = 'logFileDownloadIFrame'
 const MonitorLog = () => {
   const { timestamp, logFileId, isSaveToFile } = useAppSelector(monitorSelector)
   const dispatch = useAppDispatch()
+  const { t } = useTranslation()
+  const { canOnInstance } = useInstancePermissions()
+
+  // Stopping the profiler is a `profiler.stop` action.
+  const canStopProfiler = canOnInstance(
+    PermissionResource.Profiler,
+    PermissionAction.Stop,
+  )
 
   const duration = cutDurationText(
     formatDuration(
@@ -110,16 +122,24 @@ const MonitorLog = () => {
                 )}
               </FlexItem>
               <FlexItem>
-                <PrimaryButton
-                  size="small"
-                  onClick={onResetProfiler}
-                  icon={RefreshIcon}
-                  className={styles.btn}
-                  data-testid="reset-profiler-btn"
+                <RiTooltip
+                  content={
+                    canStopProfiler ? '' : t('permissions.disabled.tooltip')
+                  }
+                  anchorClassName="inline-flex"
                 >
-                  Reset
-                  {width > SMALL_SCREEN_RESOLUTION && ' Profiler'}
-                </PrimaryButton>
+                  <PrimaryButton
+                    size="small"
+                    onClick={onResetProfiler}
+                    icon={RefreshIcon}
+                    className={styles.btn}
+                    disabled={!canStopProfiler}
+                    data-testid="reset-profiler-btn"
+                  >
+                    Reset
+                    {width > SMALL_SCREEN_RESOLUTION && ' Profiler'}
+                  </PrimaryButton>
+                </RiTooltip>
               </FlexItem>
             </Row>
           </div>

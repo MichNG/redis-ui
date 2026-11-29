@@ -23,7 +23,10 @@ import {
   COLUMN_FIELD_NAME_MAP,
   DatabaseListColumn,
   FeatureFlags,
+  PermissionAction,
+  PermissionResource,
 } from 'uiSrc/constants'
+import { usePermissions } from 'uiSrc/components/hooks/usePermissions'
 import { FlexItem, Row } from 'uiSrc/components/base/layout/flex'
 import { Spacer } from 'uiSrc/components/base/layout/spacer'
 import { EmptyButton, PrimaryButton } from 'uiSrc/components/base/forms/buttons'
@@ -53,6 +56,14 @@ const DatabaseListHeader = ({ onAddInstance }: Props) => {
   const isShowPromoBtn = !enhancedCloudUIFeature?.flag
 
   const dispatch = useAppDispatch()
+  const { can } = usePermissions()
+
+  // Adding a database is a global (not instance-scoped) action: hidden when the
+  // role may not create instances at all.
+  const canCreateDatabase = can(
+    PermissionResource.Database,
+    PermissionAction.Create,
+  )
 
   useEffect(() => {
     if (loading || !data || isEmpty(data)) {
@@ -174,8 +185,12 @@ const DatabaseListHeader = ({ onAddInstance }: Props) => {
         gap="s"
       >
         <FlexItem direction="row" $gap="m">
-          <AddCloudInstanceButton />
-          <AddLocalInstanceButton />
+          {canCreateDatabase && (
+            <>
+              <AddCloudInstanceButton />
+              <AddLocalInstanceButton />
+            </>
+          )}
         </FlexItem>
         {!loading && !isEmpty(data) && (
           <FlexItem className={cx(styles.promo)}>

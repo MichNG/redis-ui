@@ -21,6 +21,7 @@ import { ShortCommandExecution } from 'src/modules/workbench/models/short-comman
 import { ClientMetadata } from 'src/common/models';
 import { WorkbenchClientMetadata } from 'src/modules/workbench/decorators/workbench-client-metadata.decorator';
 import { CommandExecutionFilter } from 'src/modules/workbench/models/command-executions.filter';
+import { RequirePermissions } from 'src/common/decorators/require-permission.decorator';
 
 @ApiTags('Workbench')
 @UsePipes(new ValidationPipe({ transform: true }))
@@ -41,6 +42,7 @@ export class WorkbenchController {
   @Post()
   @UseInterceptors(ClassSerializerInterceptor)
   @ApiRedisParams()
+  @RequirePermissions({ resource: 'workbench', actions: ['execute'] })
   async sendCommands(
     @WorkbenchClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: CreateCommandExecutionsDto,
@@ -62,6 +64,7 @@ export class WorkbenchController {
   @Get()
   @UseInterceptors(ClassSerializerInterceptor)
   @ApiRedisParams()
+  @RequirePermissions({ resource: 'workbench', actions: ['view'] })
   async listCommandExecutions(
     @WorkbenchClientMetadata() clientMetadata: ClientMetadata,
     @Query() filter: CommandExecutionFilter,
@@ -82,6 +85,7 @@ export class WorkbenchController {
   @Get('/:id')
   @UseInterceptors(ClassSerializerInterceptor)
   @ApiRedisParams()
+  @RequirePermissions({ resource: 'workbench', actions: ['view'] })
   async getCommandExecution(
     @WorkbenchClientMetadata() clientMetadata: ClientMetadata,
     @Param('id') id: string,
@@ -95,6 +99,7 @@ export class WorkbenchController {
   })
   @Delete('/:id')
   @ApiRedisParams()
+  @RequirePermissions({ resource: 'workbench', actions: ['execute'] })
   async deleteCommandExecution(
     @WorkbenchClientMetadata() clientMetadata: ClientMetadata,
     @Param('id') id: string,
@@ -108,6 +113,7 @@ export class WorkbenchController {
   })
   @Delete()
   @ApiRedisParams()
+  @RequirePermissions({ resource: 'workbench', actions: ['execute'] })
   async deleteCommandExecutions(
     @WorkbenchClientMetadata() clientMetadata: ClientMetadata,
     @Body() filter: CommandExecutionFilter,

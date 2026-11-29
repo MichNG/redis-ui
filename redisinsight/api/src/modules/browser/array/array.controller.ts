@@ -41,6 +41,7 @@ import {
   AppendArrayElementDto,
   AppendArrayElementResponse,
 } from 'src/modules/browser/array/dto';
+import { RequirePermissions } from 'src/common/decorators/require-permission.decorator';
 
 @ApiTags('Browser: Array')
 @UseInterceptors(BrowserSerializeInterceptor)
@@ -56,6 +57,7 @@ export class ArrayController extends BrowserBaseController {
   @ApiRedisParams()
   @ApiBody({ type: CreateArrayWithExpireDto })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['create'], valueFrom: 'body.keyName' })
   async createArray(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: CreateArrayWithExpireDto,
@@ -74,6 +76,7 @@ export class ArrayController extends BrowserBaseController {
   @ApiRedisParams()
   @ApiBody({ type: SetArrayElementDto })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['edit'], valueFrom: 'body.keyName' })
   async setElement(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: SetArrayElementDto,
@@ -93,6 +96,7 @@ export class ArrayController extends BrowserBaseController {
   @ApiBody({ type: AppendArrayElementDto })
   @ApiOkResponse({ type: AppendArrayElementResponse })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['edit'], valueFrom: 'body.keyName' })
   async appendElement(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: AppendArrayElementDto,
@@ -111,6 +115,7 @@ export class ArrayController extends BrowserBaseController {
   @ApiRedisParams()
   @ApiOkResponse({ type: GetArrayRangeResponse })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['view'], valueFrom: 'body.keyName' })
   async getRange(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: GetArrayRangeDto,
@@ -129,6 +134,7 @@ export class ArrayController extends BrowserBaseController {
   @ApiRedisParams()
   @ApiOkResponse({ type: GetArrayScanResponse })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['view'], valueFrom: 'body.keyName' })
   async scan(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: GetArrayScanDto,
@@ -145,6 +151,7 @@ export class ArrayController extends BrowserBaseController {
   @ApiRedisParams()
   @ApiOkResponse({ type: GetArrayLengthResponse })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['view'], valueFrom: 'body.keyName' })
   async getLength(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: KeyDto,
@@ -160,6 +167,7 @@ export class ArrayController extends BrowserBaseController {
   @ApiRedisParams()
   @ApiOkResponse({ type: GetArrayCountResponse })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['view'], valueFrom: 'body.keyName' })
   async getCount(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: KeyDto,
@@ -176,6 +184,7 @@ export class ArrayController extends BrowserBaseController {
   @ApiRedisParams()
   @ApiOkResponse({ type: GetArrayNextIndexResponse })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['view'], valueFrom: 'body.keyName' })
   async getNextIndex(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: KeyDto,
@@ -192,6 +201,7 @@ export class ArrayController extends BrowserBaseController {
   @ApiRedisParams()
   @ApiOkResponse({ type: GetArrayElementResponse })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['view'], valueFrom: 'body.keyName' })
   async getElement(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: GetArrayElementDto,
@@ -209,6 +219,7 @@ export class ArrayController extends BrowserBaseController {
   @ApiRedisParams()
   @ApiOkResponse({ type: GetArraySearchResponse })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['view'], valueFrom: 'body.keyName' })
   async search(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: GetArraySearchDto,
@@ -226,6 +237,7 @@ export class ArrayController extends BrowserBaseController {
   @ApiRedisParams()
   @ApiOkResponse({ type: GetArrayMultiElementsResponse })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['view'], valueFrom: 'body.keyName' })
   async getMultiElements(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: GetArrayMultiElementsDto,
@@ -244,6 +256,7 @@ export class ArrayController extends BrowserBaseController {
   @ApiRedisParams()
   @ApiOkResponse({ type: AggregateArrayResponse })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['view'], valueFrom: 'body.keyName' })
   async aggregate(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: AggregateArrayDto,
@@ -262,6 +275,7 @@ export class ArrayController extends BrowserBaseController {
   @ApiBody({ type: DeleteArrayElementsDto })
   @ApiOkResponse({ type: DeleteArrayResponse })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['delete'], valueFrom: 'body.keyName' })
   async deleteElements(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: DeleteArrayElementsDto,
@@ -280,6 +294,7 @@ export class ArrayController extends BrowserBaseController {
   @ApiBody({ type: DeleteArrayRangeDto })
   @ApiOkResponse({ type: DeleteArrayResponse })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['delete'], valueFrom: 'body.keyName' })
   async deleteRange(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: DeleteArrayRangeDto,

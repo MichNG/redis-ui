@@ -23,6 +23,7 @@ import { BrowserClientMetadata } from 'src/modules/browser/decorators/browser-cl
 import { ApiQueryRedisStringEncoding } from 'src/common/decorators';
 import { ClientMetadata } from 'src/common/models';
 import { BrowserSerializeInterceptor } from 'src/common/interceptors';
+import { RequirePermissions } from 'src/common/decorators/require-permission.decorator';
 
 @ApiTags('Browser: Streams')
 @UseInterceptors(BrowserSerializeInterceptor)
@@ -36,6 +37,7 @@ export class StreamController {
     description: 'Create stream',
     statusCode: 201,
   })
+  @RequirePermissions({ resource: 'browser', actions: ['create'], valueFrom: 'body.keyName' })
   async createStream(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: CreateStreamDto,
@@ -56,6 +58,7 @@ export class StreamController {
     ],
   })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['edit'], valueFrom: 'body.keyName' })
   async addEntries(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: AddStreamEntriesDto,
@@ -76,6 +79,7 @@ export class StreamController {
     ],
   })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['view'], valueFrom: 'body.keyName' })
   async getEntries(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: GetStreamEntriesDto,
@@ -95,6 +99,7 @@ export class StreamController {
       },
     ],
   })
+  @RequirePermissions({ resource: 'browser', actions: ['delete'], valueFrom: 'body.keyName' })
   async deleteEntries(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: DeleteStreamEntriesDto,

@@ -13,7 +13,12 @@ import { comboBoxToArray, getDbIndex, Nullable } from 'uiSrc/utils'
 import { AnalyticsPageHeader } from 'uiSrc/pages/database-analysis/components/analytics-page-header'
 import { sendEventTelemetry, TelemetryEvent } from 'uiSrc/telemetry'
 import { FormatedDate, RiTooltip } from 'uiSrc/components'
-import { DEFAULT_DELIMITER } from 'uiSrc/constants'
+import {
+  DEFAULT_DELIMITER,
+  PermissionAction,
+  PermissionResource,
+} from 'uiSrc/constants'
+import { useInstancePermissions } from 'uiSrc/components/hooks/useInstancePermissions'
 import { FlexItem, Row } from 'uiSrc/components/base/layout/flex'
 import { HideFor } from 'uiSrc/components/base/utils/ShowHide'
 import { PrimaryButton } from 'uiSrc/components/base/forms/buttons'
@@ -44,6 +49,14 @@ const Header = (props: Props) => {
   const { connectionType, provider } = useAppSelector(connectedInstanceSelector)
   const { instanceId } = useParams<{ instanceId: string }>()
   const dispatch = useAppDispatch()
+  const { canOnInstance } = useInstancePermissions()
+
+  // Creating a new analysis is a whole-feature action: hidden for roles that
+  // may view existing reports but not generate new ones.
+  const canCreateAnalysis = canOnInstance(
+    PermissionResource.Analysis,
+    PermissionAction.Create,
+  )
 
   const { treeViewDelimiter = [DEFAULT_DELIMITER] } =
     useAppSelector(appContextDbConfig)
@@ -140,38 +153,40 @@ const Header = (props: Props) => {
                 </Row>
               </FlexItem>
             )}
-            <FlexItem>
-              <Row justify="end" align="center" gap="s">
-                <PrimaryButton
-                  aria-label={t(
-                    'analytics.databaseAnalysis.header.newReportAria',
-                  )}
-                  data-testid="start-database-analysis-btn"
-                  icon={CaretRightIcon}
-                  iconSide="left"
-                  size="small"
-                  disabled={analysisLoading}
-                  onClick={handleClick}
-                >
-                  {t('analytics.databaseAnalysis.header.newReport')}
-                </PrimaryButton>
-                <RiTooltip
-                  position="bottom"
-                  anchorClassName={styles.tooltipAnchor}
-                  title={t('analytics.databaseAnalysis.header.tooltipTitle')}
-                  data-testid="db-new-reports-tooltip"
-                  content={
-                    connectionType === ConnectionType.Cluster
-                      ? t(
-                          'analytics.databaseAnalysis.header.tooltipContentCluster',
-                        )
-                      : t('analytics.databaseAnalysis.header.tooltipContent')
-                  }
-                >
-                  <InfoIcon data-testid="db-new-reports-icon" />
-                </RiTooltip>
-              </Row>
-            </FlexItem>
+            {canCreateAnalysis && (
+              <FlexItem>
+                <Row justify="end" align="center" gap="s">
+                  <PrimaryButton
+                    aria-label={t(
+                      'analytics.databaseAnalysis.header.newReportAria',
+                    )}
+                    data-testid="start-database-analysis-btn"
+                    icon={CaretRightIcon}
+                    iconSide="left"
+                    size="small"
+                    disabled={analysisLoading}
+                    onClick={handleClick}
+                  >
+                    {t('analytics.databaseAnalysis.header.newReport')}
+                  </PrimaryButton>
+                  <RiTooltip
+                    position="bottom"
+                    anchorClassName={styles.tooltipAnchor}
+                    title={t('analytics.databaseAnalysis.header.tooltipTitle')}
+                    data-testid="db-new-reports-tooltip"
+                    content={
+                      connectionType === ConnectionType.Cluster
+                        ? t(
+                            'analytics.databaseAnalysis.header.tooltipContentCluster',
+                          )
+                        : t('analytics.databaseAnalysis.header.tooltipContent')
+                    }
+                  >
+                    <InfoIcon data-testid="db-new-reports-icon" />
+                  </RiTooltip>
+                </Row>
+              </FlexItem>
+            )}
           </Container>
         }
       />

@@ -27,6 +27,7 @@ import {
 } from 'src/modules/browser/hash/dto';
 import { HashService } from 'src/modules/browser/hash/hash.service';
 import { BrowserBaseController } from 'src/modules/browser/browser.base.controller';
+import { RequirePermissions } from 'src/common/decorators/require-permission.decorator';
 
 @ApiTags('Browser: Hash')
 @UseInterceptors(BrowserSerializeInterceptor)
@@ -45,6 +46,7 @@ export class HashController extends BrowserBaseController {
     description: 'Hash key created successfully',
   })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['create'], valueFrom: 'body.keyName' })
   async createHash(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: CreateHashWithExpireDto,
@@ -65,6 +67,7 @@ export class HashController extends BrowserBaseController {
     type: GetHashFieldsResponse,
   })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['view'], valueFrom: 'body.keyName' })
   async getMembers(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: GetHashFieldsDto,
@@ -82,6 +85,7 @@ export class HashController extends BrowserBaseController {
     description: 'Fields added to hash successfully',
   })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['edit'], valueFrom: 'body.keyName' })
   async addMember(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: AddFieldsToHashDto,
@@ -99,6 +103,7 @@ export class HashController extends BrowserBaseController {
     description: 'Hash fields TTL updated successfully',
   })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['edit'], valueFrom: 'body.keyName' })
   async updateTtl(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: UpdateHashFieldsTtlDto,
@@ -117,6 +122,7 @@ export class HashController extends BrowserBaseController {
     type: DeleteFieldsFromHashResponse,
   })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['delete'], valueFrom: 'body.keyName' })
   async deleteFields(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: DeleteFieldsFromHashDto,

@@ -9,6 +9,8 @@ import { Text } from 'uiSrc/components/base/text'
 import { EditIcon } from 'uiSrc/components/base/icons'
 import { IconButton } from 'uiSrc/components/base/forms/buttons'
 import { TextArea } from 'uiSrc/components/base/inputs'
+import { PermissionAction, PermissionResource } from 'uiSrc/constants'
+import { useInstancePermissions } from 'uiSrc/components/hooks/useInstancePermissions'
 import {
   BrowserConfirmationCommandId,
   useProductionWriteConfirmation,
@@ -77,6 +79,14 @@ const EditableTextArea = (props: Props) => {
   const { t } = useTranslation()
   const { requestConfirmation } = useProductionWriteConfirmation()
   const editGuard = useNonUnicodeEditGuard()
+  const { canOnInstance } = useInstancePermissions()
+
+  // Per-field value edit: disabled with a tooltip for roles without
+  // `browser.edit`.
+  const canEdit = canOnInstance(
+    PermissionResource.Browser,
+    PermissionAction.Edit,
+  )
 
   useEffect(() => {
     setValue(initialValue)
@@ -130,14 +140,18 @@ const EditableTextArea = (props: Props) => {
             onEditAnyway={editGuard.editAnyway}
             button={
               <RiTooltip
-                content={editToolTipContent}
+                content={
+                  canEdit
+                    ? editToolTipContent
+                    : t('permissions.disabled.tooltip')
+                }
                 data-testid={`${testIdPrefix}_edit-tooltip-${field}`}
               >
                 <IconButton
                   icon={EditIcon}
                   aria-label={t('browser.keyDetails.editable.editAria')}
                   className={cx('editFieldBtn', styles.editBtn)}
-                  disabled={isEditDisabled}
+                  disabled={isEditDisabled || !canEdit}
                   onClick={(e: React.MouseEvent) => {
                     e.stopPropagation()
                     editGuard.requestEdit(() => onEdit?.(true))

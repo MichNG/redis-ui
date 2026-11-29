@@ -30,6 +30,10 @@ export interface Props {
   buttonLabel?: string
   persistent?: boolean
   customOutsideDetector?: boolean
+  /** Renders the trigger disabled (e.g. the role may not delete this item). */
+  disabled?: boolean
+  /** Tooltip shown when `disabled` is set; defaults to the RBAC message. */
+  disabledTooltip?: string
 }
 
 const PopoverDelete = (props: Props) => {
@@ -50,10 +54,12 @@ const PopoverDelete = (props: Props) => {
     buttonLabel,
     persistent,
     customOutsideDetector,
+    disabled,
+    disabledTooltip,
   } = props
   const { t } = useTranslation()
 
-  const isDisabled = isTruncatedString(item)
+  const isDisabled = isTruncatedString(item) || !!disabled
 
   const onButtonClick = (
     e: React.MouseEvent<HTMLButtonElement, MouseEvent>,
@@ -90,7 +96,11 @@ const PopoverDelete = (props: Props) => {
 
   const deleteButtonWithTooltip = (
     <RiTooltip
-      content={t('browser.keyDetails.truncatedActionDisabled')}
+      content={
+        disabled
+          ? disabledTooltip ?? t('permissions.disabled.tooltip')
+          : t('browser.keyDetails.truncatedActionDisabled')
+      }
       anchorClassName={styles.editBtnAnchor}
       data-testid={testid ? `${testid}-tooltip` : 'remove-tooltip'}
     >

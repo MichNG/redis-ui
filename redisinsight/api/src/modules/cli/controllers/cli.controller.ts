@@ -19,6 +19,7 @@ import { ApiEndpoint } from 'src/decorators/api-endpoint.decorator';
 import { ApiCLIParams } from 'src/modules/cli/decorators/api-cli-params.decorator';
 import { CliClientMetadata } from 'src/modules/cli/decorators/cli-client-metadata.decorator';
 import { ClientMetadata } from 'src/common/models';
+import { RequirePermissions } from 'src/common/decorators/require-permission.decorator';
 
 @ApiTags('CLI')
 @Controller('cli')
@@ -39,6 +40,7 @@ export class CliController {
       },
     ],
   })
+  @RequirePermissions({ resource: 'workbench', actions: ['execute'] })
   async getClient(
     @CliClientMetadata() clientMetadata: ClientMetadata,
   ): Promise<CreateCliClientResponse> {
@@ -58,6 +60,7 @@ export class CliController {
       },
     ],
   })
+  @RequirePermissions({ resource: 'workbench', actions: ['execute'] })
   async sendCommand(
     @CliClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: SendCommandDto,
@@ -79,6 +82,7 @@ export class CliController {
       },
     ],
   })
+  @RequirePermissions({ resource: 'workbench', actions: ['execute'] })
   async sendClusterCommand(
     @CliClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: SendCommandDto,
@@ -99,6 +103,7 @@ export class CliController {
       },
     ],
   })
+  @RequirePermissions({ resource: 'workbench', actions: ['execute'] })
   async deleteClient(
     @CliClientMetadata() clientMetadata: ClientMetadata,
   ): Promise<DeleteClientResponse> {
@@ -111,6 +116,7 @@ export class CliController {
     description: 'Re-create Redis client for CLI',
     statusCode: 200,
   })
+  @RequirePermissions({ resource: 'workbench', actions: ['execute'] })
   async reCreateClient(
     @CliClientMetadata() clientMetadata: ClientMetadata,
   ): Promise<CreateCliClientResponse> {

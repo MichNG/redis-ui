@@ -13,6 +13,13 @@ export interface RequiredPermission {
    */
   value?: string;
   /**
+   * Dotted path to the value target inside the request, e.g. `body.keyName` or
+   * `params.id`. Lets a permission's `value` regex constrain *what* is being
+   * acted on (a specific key pattern, channel, command) rather than only the
+   * action.
+   */
+  valueFrom?: string;
+  /**
    * Collection endpoints should set this: the route has no single instance to
    * scope against, so the guard only checks that the principal could be
    * granted the action at all, and the handler narrows the result set per item.

@@ -10,6 +10,8 @@ import { ActionIconButton } from 'uiSrc/components/base/forms/buttons'
 import { FlexItem, Row } from 'uiSrc/components/base/layout/flex'
 
 import { ViewSwitch, ColumnsMenu } from 'uiSrc/components/browser'
+import { PermissionAction, PermissionResource } from 'uiSrc/constants'
+import { useInstancePermissions } from 'uiSrc/components/hooks/useInstancePermissions'
 import { useTranslation } from 'uiSrc/i18n'
 
 import { KeyTreeSettings } from '../../key-tree'
@@ -36,6 +38,13 @@ const Header = () => {
     openAddKeyPanel,
     handleSwitchView,
   } = useKeysBrowserPanel()
+  const { canOnInstance } = useInstancePermissions()
+
+  // Whole-feature action: hidden without `browser.create`.
+  const canCreateKey = canOnInstance(
+    PermissionResource.Browser,
+    PermissionAction.Create,
+  )
 
   return (
     <AutoSizer disableHeight>
@@ -75,15 +84,17 @@ const Header = () => {
             )}
           </Row>
           <Row gap="l" align="center" grow={false}>
-            <FlexItem>
-              <ActionIconButton
-                icon={PlusIcon}
-                variant="secondary"
-                aria-label={t('browser.keysBrowser.addKeyAria')}
-                onClick={openAddKeyPanel}
-                data-testid="btn-add-key"
-              />
-            </FlexItem>
+            {canCreateKey && (
+              <FlexItem>
+                <ActionIconButton
+                  icon={PlusIcon}
+                  variant="secondary"
+                  aria-label={t('browser.keysBrowser.addKeyAria')}
+                  onClick={openAddKeyPanel}
+                  data-testid="btn-add-key"
+                />
+              </FlexItem>
+            )}
             <FlexItem>
               <ViewSwitch
                 viewType={viewType}

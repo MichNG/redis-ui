@@ -22,6 +22,7 @@ import { BulkActionConfirmation, BulkActionsType } from 'uiSrc/constants'
 import { getRangeForNumber, BULK_THRESHOLD_BREAKPOINTS } from 'uiSrc/utils'
 
 import { DEFAULT_SEARCH_MATCH } from 'uiSrc/constants/api'
+import { PermissionAction, PermissionResource } from 'uiSrc/constants'
 import {
   DestructiveButton,
   PrimaryButton,
@@ -31,6 +32,7 @@ import { RefreshIcon } from 'uiSrc/components/base/icons'
 import { Text } from 'uiSrc/components/base/text'
 import { RiIcon } from 'uiSrc/components/base/icons/RiIcon'
 import { useDatabaseEnvironment } from 'uiSrc/components/hooks/useDatabaseEnvironment'
+import { useInstancePermissions } from 'uiSrc/components/hooks/useInstancePermissions'
 import { TypeToConfirmModal } from 'uiSrc/components/type-to-confirm-modal'
 import { isProcessedBulkAction } from '../../utils'
 import { Col, Row } from 'uiSrc/components/base/layout/flex'
@@ -54,7 +56,13 @@ const BulkDeleteFooter = (props: Props) => {
   const { name, host, port } = useAppSelector(connectedInstanceSelector)
   const { status } = useAppSelector(bulkActionsDeleteOverviewSelector) ?? {}
   const { environment } = useDatabaseEnvironment()
+  const { canOnInstance } = useInstancePermissions()
   const isProduction = environment === Environment.Production
+  // Downloading the deletion report is a separate capability from deleting.
+  const canDownloadReport = canOnInstance(
+    PermissionResource.BulkActions,
+    PermissionAction.Download,
+  )
   // Fall back to host:port when name is empty so the modal never matches an
   // empty input (which would bypass the type-to-confirm safety check).
   const confirmationText = name || `${host}:${port}`
@@ -132,27 +140,38 @@ const BulkDeleteFooter = (props: Props) => {
         gap="l"
         grow={false}
       >
-        <Row grow={false}>
-          <Checkbox
-            checked={generateReport}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-              dispatch(setBulkDeleteGenerateReport(e.target.checked))
-            }
-            label={t('browser.bulkActions.delete.downloadReport')}
-            data-testid="download-report-checkbox"
-          />
-
-          <RiTooltip
-            content={t('browser.bulkActions.delete.downloadReportTooltip')}
-            position="left"
-          >
-            <RiIcon
-              type="InfoIcon"
-              // TODO: fixes for the icon positioning
-              style={{ display: 'flex', alignItems: 'center' }}
+        <RiTooltip
+          content={
+            canDownloadReport
+              ? undefined
+              : t('permissions.disabled.tooltip')
+          }
+          position="top"
+          anchorClassName="inline-flex"
+        >
+          <Row grow={false}>
+            <Checkbox
+              checked={generateReport}
+              disabled={!canDownloadReport}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                dispatch(setBulkDeleteGenerateReport(e.target.checked))
+              }
+              label={t('browser.bulkActions.delete.downloadReport')}
+              data-testid="download-report-checkbox"
             />
-          </RiTooltip>
-        </Row>
+
+            <RiTooltip
+              content={t('browser.bulkActions.delete.downloadReportTooltip')}
+              position="left"
+            >
+              <RiIcon
+                type="InfoIcon"
+                // TODO: fixes for the icon positioning
+                style={{ display: 'flex', alignItems: 'center' }}
+              />
+            </RiTooltip>
+          </Row>
+        </RiTooltip>
 
         {!loading && (
           <SecondaryButton

@@ -1582,6 +1582,7 @@
   "oauth.mfa.title": "Въведете кода за потвърждение",
   "oauth.mfa.totpUnavailable": "Този акаунт не може да бъде потвърден с приложение за удостоверяване тук. Завършете входа от конзолата на Redis Cloud.",
   "oauth.mfa.verify": "Потвърди",
+  "permissions.disabled.tooltip": "",
   "pubsub.empty.description": "Абонирайте се за канала, за да видите всички съобщения, публикувани във вашата база данни",
   "pubsub.empty.imageAlt": "Pub/Sub",
   "pubsub.empty.productionWarning": "Изпълнението в производствена среда може да намали производителността и наличната памет.",

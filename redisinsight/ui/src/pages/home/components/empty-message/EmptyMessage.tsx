@@ -7,11 +7,13 @@ import { OAuthSocialAction, OAuthSocialSource } from 'uiSrc/slices/interfaces'
 import { EXTERNAL_LINKS, UTM_CAMPAINGS } from 'uiSrc/constants/links'
 import { getUtmExternalLink } from 'uiSrc/utils/links'
 import { TelemetryEvent, sendEventTelemetry } from 'uiSrc/telemetry'
+import { PermissionAction, PermissionResource } from 'uiSrc/constants'
 import { PrimaryButton } from 'uiSrc/components/base/forms/buttons'
 import { Link } from 'uiSrc/components/base/link/Link'
 import { Col } from 'uiSrc/components/base/layout/flex'
 import { Spacer } from 'uiSrc/components/base/layout'
 import { Title } from 'uiSrc/components/base/text'
+import { usePermissions } from 'uiSrc/components/hooks/usePermissions'
 import { useTranslation } from 'uiSrc/i18n'
 import * as S from './EmptyMessage.styles'
 
@@ -21,6 +23,17 @@ export interface Props {
 
 const EmptyMessage = ({ onAddInstanceClick }: Props) => {
   const { t } = useTranslation()
+  const { can } = usePermissions()
+
+  // Nothing to prompt with when the role cannot create instances.
+  const canCreateDatabase = can(
+    PermissionResource.Database,
+    PermissionAction.Create,
+  )
+
+  if (!canCreateDatabase) {
+    return null
+  }
 
   return (
     <S.Container contentCentered data-testid="empty-database-instance-list">

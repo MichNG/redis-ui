@@ -27,6 +27,7 @@ import {
   RecommendationVoteDto,
 } from 'src/modules/database-analysis/dto';
 import { ClientMetadata } from 'src/common/models';
+import { RequirePermissions } from 'src/common/decorators/require-permission.decorator';
 
 @UseInterceptors(BrowserSerializeInterceptor)
 @UsePipes(new ValidationPipe({ transform: true }))
@@ -48,6 +49,7 @@ export class DatabaseAnalysisController {
   })
   @Post()
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'analysis', actions: ['create'] })
   async create(
     @ClientMetadataParam() clientMetadata: ClientMetadata,
     @Body() dto: CreateDatabaseAnalysisDto,
@@ -68,6 +70,7 @@ export class DatabaseAnalysisController {
   @Get(':id')
   @ApiQueryRedisStringEncoding()
   @ApiParam({ name: 'id', description: 'Analysis id', type: String })
+  @RequirePermissions({ resource: 'analysis', actions: ['view'] })
   async get(@Param('id') id: string): Promise<DatabaseAnalysis> {
     return this.service.get(id);
   }
@@ -84,6 +87,7 @@ export class DatabaseAnalysisController {
   })
   @Get('')
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'analysis', actions: ['view'] })
   async list(
     @Param('dbInstance') databaseId: string,
   ): Promise<ShortDatabaseAnalysis[]> {
@@ -110,6 +114,7 @@ export class DatabaseAnalysisController {
       forbidNonWhitelisted: true,
     }),
   )
+  @RequirePermissions({ resource: 'analysis', actions: ['view'] })
   async modify(
     @Param('id') id: string,
     @Body() dto: RecommendationVoteDto,

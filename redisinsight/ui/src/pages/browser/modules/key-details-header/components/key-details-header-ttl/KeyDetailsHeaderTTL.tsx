@@ -11,6 +11,8 @@ import {
 import { RedisResponseBuffer } from 'uiSrc/slices/interfaces'
 import { MAX_TTL_NUMBER, validateTTLNumber } from 'uiSrc/utils'
 import { Trans, useTranslation, escapeTrans } from 'uiSrc/i18n'
+import { PermissionAction, PermissionResource } from 'uiSrc/constants'
+import { useInstancePermissions } from 'uiSrc/components/hooks/useInstancePermissions'
 
 import { FlexItem, Grid } from 'uiSrc/components/base/layout/flex'
 import { Text } from 'uiSrc/components/base/text'
@@ -39,6 +41,14 @@ const KeyDetailsHeaderTTL = ({ onEditTTL }: Props) => {
   const [ttlIsEditing, setTTLIsEditing] = useState(false)
   const [ttlIsHovering, setTTLIsHovering] = useState(false)
   const { requestConfirmation } = useProductionWriteConfirmation()
+  const { canOnInstance } = useInstancePermissions()
+
+  // Per-key TTL edit: a viewer can read the TTL but not change it.
+  const canEditKey = canOnInstance(
+    PermissionResource.Browser,
+    PermissionAction.Edit,
+    keyProp,
+  )
 
   useEffect(() => {
     setTTL(`${ttlProp}`)
@@ -53,6 +63,9 @@ const KeyDetailsHeaderTTL = ({ onEditTTL }: Props) => {
   }
 
   const onClickTTL = () => {
+    if (!canEditKey) {
+      return
+    }
     setTTLIsEditing(true)
   }
 
@@ -101,7 +114,7 @@ const KeyDetailsHeaderTTL = ({ onEditTTL }: Props) => {
   }
 
   const appendTTLEditing = () =>
-    !ttlIsEditing ? (
+    !ttlIsEditing && canEditKey ? (
       <RiIcon
         className={styles.iconPencil}
         type="EditIcon"
@@ -142,6 +155,8 @@ const KeyDetailsHeaderTTL = ({ onEditTTL }: Props) => {
                 onDecline={(event) => cancelEditTTl(event)}
                 viewChildrenMode={!ttlIsEditing}
                 isLoading={loading}
+                isDisabled={!canEditKey}
+                disabledTooltipText={t('permissions.disabled.tooltip')}
                 declineOnUnmount={false}
               >
                 <TextInput

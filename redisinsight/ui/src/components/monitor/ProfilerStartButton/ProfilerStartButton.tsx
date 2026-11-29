@@ -9,6 +9,8 @@ import {
 } from 'uiSrc/components/base/forms/buttons'
 import ConfirmationPopover from 'uiSrc/components/confirmation-popover/ConfirmationPopover'
 import { useDatabaseEnvironment } from 'uiSrc/components/hooks/useDatabaseEnvironment'
+import { useInstancePermissions } from 'uiSrc/components/hooks/useInstancePermissions'
+import { PermissionAction, PermissionResource } from 'uiSrc/constants'
 
 export interface Props {
   onStart: () => void
@@ -17,7 +19,15 @@ export interface Props {
 const ProfilerStartButton = ({ onStart }: Props) => {
   const { environment } = useDatabaseEnvironment()
   const [isConfirmOpen, setIsConfirmOpen] = useState(false)
+  const { canOnInstance } = useInstancePermissions()
   const isProduction = environment === Environment.Production
+
+  // Starting the profiler is a whole-feature action: hidden for roles that may
+  // view the profiler but not start it.
+  const canStart = canOnInstance(
+    PermissionResource.Profiler,
+    PermissionAction.Start,
+  )
 
   const handleClick = () => {
     if (isProduction) {
@@ -30,6 +40,10 @@ const ProfilerStartButton = ({ onStart }: Props) => {
   const handleConfirm = () => {
     setIsConfirmOpen(false)
     onStart()
+  }
+
+  if (!canStart) {
+    return null
   }
 
   const button = (

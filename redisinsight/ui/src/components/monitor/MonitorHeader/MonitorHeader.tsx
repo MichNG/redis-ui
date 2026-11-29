@@ -13,6 +13,9 @@ import {
 import { sendEventTelemetry, TelemetryEvent } from 'uiSrc/telemetry'
 import { OnboardingTour, RiTooltip } from 'uiSrc/components'
 import { ONBOARDING_FEATURES } from 'uiSrc/components/onboarding-features'
+import { PermissionAction, PermissionResource } from 'uiSrc/constants'
+import { useInstancePermissions } from 'uiSrc/components/hooks/useInstancePermissions'
+import { useTranslation } from 'uiSrc/i18n'
 
 import { FlexItem, Row } from 'uiSrc/components/base/layout/flex'
 import { Text } from 'uiSrc/components/base/text'
@@ -33,6 +36,7 @@ export interface Props {
 
 const MonitorHeader = ({ handleRunMonitor }: Props) => {
   const { instanceId = '' } = useParams<{ instanceId: string }>()
+  const { t } = useTranslation()
   const {
     isRunning,
     isPaused,
@@ -45,6 +49,15 @@ const MonitorHeader = ({ handleRunMonitor }: Props) => {
   const isErrorShown = !!error && !isRunning
   const disabledPause = isErrorShown || isResumeLocked || loadingPause
   const dispatch = useAppDispatch()
+  const { canOnInstance } = useInstancePermissions()
+
+  // Pausing/resuming the running profiler is the closest "stop" control; a
+  // viewer that may watch the profiler but not control it gets a disabled
+  // toggle with a tooltip.
+  const canControlProfiler = canOnInstance(
+    PermissionResource.Profiler,
+    PermissionAction.Stop,
+  )
 
   const handleCloseMonitor = () => {
     if (isRunning) {
@@ -95,11 +108,13 @@ const MonitorHeader = ({ handleRunMonitor }: Props) => {
           <FlexItem direction="row" className={styles.actions}>
             <RiTooltip
               content={
-                isErrorShown || isResumeLocked
-                  ? ''
-                  : !isPaused
-                    ? 'Pause'
-                    : 'Resume'
+                !canControlProfiler
+                  ? t('permissions.disabled.tooltip')
+                  : isErrorShown || isResumeLocked
+                    ? ''
+                    : !isPaused
+                      ? 'Pause'
+                      : 'Resume'
               }
               anchorClassName="inline-flex"
             >
@@ -114,7 +129,7 @@ const MonitorHeader = ({ handleRunMonitor }: Props) => {
                 onClick={() => handleRunMonitor()}
                 aria-label="start/stop monitor"
                 data-testid="toggle-run-monitor"
-                disabled={disabledPause}
+                disabled={disabledPause || !canControlProfiler}
               />
             </RiTooltip>
             <RiTooltip

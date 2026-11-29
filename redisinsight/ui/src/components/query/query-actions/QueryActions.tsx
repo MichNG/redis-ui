@@ -2,10 +2,15 @@ import React from 'react'
 
 import { Trans, useTranslation } from 'uiSrc/i18n'
 import { ResultsMode, RunQueryMode } from 'uiSrc/slices/interfaces'
-import { KEYBOARD_SHORTCUTS } from 'uiSrc/constants'
+import {
+  KEYBOARD_SHORTCUTS,
+  PermissionAction,
+  PermissionResource,
+} from 'uiSrc/constants'
 import { KeyboardShortcut, RiTooltip } from 'uiSrc/components'
 import { isGroupMode } from 'uiSrc/utils'
 import { isMacOs } from 'uiSrc/utils/dom'
+import { useInstancePermissions } from 'uiSrc/components/hooks/useInstancePermissions'
 
 import { RiIcon } from 'uiSrc/components/base/icons'
 
@@ -35,6 +40,15 @@ const QueryActions = (props: Props) => {
     onChangeGroupMode,
     onSubmit,
   } = props
+  const { canOnInstance } = useInstancePermissions()
+
+  // Executing is the whole feature of Workbench, so the run control is hidden
+  // (not disabled) without `workbench.execute`.
+  const canExecute = canOnInstance(
+    PermissionResource.Workbench,
+    PermissionAction.Execute,
+  )
+
   const KeyBoardTooltipContent = KEYBOARD_SHORTCUTS?.workbench?.runQuery && (
     <>
       <Text size="s">
@@ -95,13 +109,15 @@ const QueryActions = (props: Props) => {
         </RiTooltip>
       )}
       <QADivider orientation="vertical" colorVariable="separatorColor" />
-      <RiTooltip
-        position="left"
-        content={isLoading ? t('query.executing') : KeyBoardTooltipContent}
-        data-testid="run-query-tooltip"
-      >
-        <RunButton isLoading={isLoading} onSubmit={onSubmit} />
-      </RiTooltip>
+      {canExecute && (
+        <RiTooltip
+          position="left"
+          content={isLoading ? t('query.executing') : KeyBoardTooltipContent}
+          data-testid="run-query-tooltip"
+        >
+          <RunButton isLoading={isLoading} onSubmit={onSubmit} />
+        </RiTooltip>
+      )}
     </Row>
   )
 }

@@ -1,9 +1,14 @@
 import React from 'react'
 
 import { useTranslation } from 'uiSrc/i18n'
-import { KEYBOARD_SHORTCUTS } from 'uiSrc/constants'
+import {
+  KEYBOARD_SHORTCUTS,
+  PermissionAction,
+  PermissionResource,
+} from 'uiSrc/constants'
 import { KeyboardShortcut, RiTooltip } from 'uiSrc/components'
 import { isMacOs } from 'uiSrc/utils/dom'
+import { useInstancePermissions } from 'uiSrc/components/hooks/useInstancePermissions'
 
 import { Spacer } from 'uiSrc/components/base/layout/spacer'
 import { EmptyButton } from 'uiSrc/components/base/forms/buttons'
@@ -19,6 +24,15 @@ export interface Props {
 const QueryLiteActions = (props: Props) => {
   const { t } = useTranslation()
   const { isLoading, onSubmit, onClear } = props
+  const { canOnInstance } = useInstancePermissions()
+
+  // Executing is the whole feature of the CLI editor: hidden without
+  // `workbench.execute`.
+  const canExecute = canOnInstance(
+    PermissionResource.Workbench,
+    PermissionAction.Execute,
+  )
+
   const KeyBoardTooltipContent = KEYBOARD_SHORTCUTS?.workbench?.runQuery && (
     <>
       <Text size="s">
@@ -59,13 +73,15 @@ const QueryLiteActions = (props: Props) => {
         </EmptyButton>
       </RiTooltip>
 
-      <RiTooltip
-        position="left"
-        content={isLoading ? t('query.executing') : KeyBoardTooltipContent}
-        data-testid="run-query-tooltip"
-      >
-        <RunButton onSubmit={onSubmit} isLoading={isLoading} />
-      </RiTooltip>
+      {canExecute && (
+        <RiTooltip
+          position="left"
+          content={isLoading ? t('query.executing') : KeyBoardTooltipContent}
+          data-testid="run-query-tooltip"
+        >
+          <RunButton onSubmit={onSubmit} isLoading={isLoading} />
+        </RiTooltip>
+      )}
     </>
   )
 }

@@ -14,6 +14,8 @@ import {
   BrowserConfirmationCommandId,
   useProductionWriteConfirmation,
 } from 'uiSrc/components/production-write-confirmation'
+import { PermissionAction, PermissionResource } from 'uiSrc/constants'
+import { useInstancePermissions } from 'uiSrc/components/hooks/useInstancePermissions'
 import { useTranslation } from 'uiSrc/i18n'
 import styles from './styles.module.scss'
 
@@ -60,6 +62,14 @@ const EditablePopover = (props: Props) => {
   const [isDelayed, setIsDelayed] = useState(false)
   const { t } = useTranslation()
   const { requestConfirmation } = useProductionWriteConfirmation()
+  const { canOnInstance } = useInstancePermissions()
+
+  // Value edits require `browser.edit`; the trigger stays visible but inert for
+  // read-only roles.
+  const canEdit = canOnInstance(
+    PermissionResource.Browser,
+    PermissionAction.Edit,
+  )
 
   const delayPopover = () => {
     if (!delay) return
@@ -122,11 +132,11 @@ const EditablePopover = (props: Props) => {
 
   const button = (
     <IconButton
-      disabled={isPopoverOpen || isDisabledEditButton}
+      disabled={isPopoverOpen || isDisabledEditButton || !canEdit}
       icon={btnIconType || EditIcon}
       aria-label={t('browser.keyDetails.editable.editAria')}
       color="primary"
-      onClick={isDisabledEditButton ? () => {} : handleButtonClick}
+      onClick={isDisabledEditButton || !canEdit ? () => {} : handleButtonClick}
       className={editBtnClassName}
       data-testid={`${prefix}_edit-btn-${field}`}
     />

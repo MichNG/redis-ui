@@ -12,6 +12,7 @@ import { ApiEndpoint } from 'src/decorators/api-endpoint.decorator';
 import { ApiRedisParams } from 'src/decorators/api-redis-params.decorator';
 import { BulkActionsService } from 'src/modules/bulk-actions/bulk-actions.service';
 import { BulkActionIdDto } from 'src/modules/bulk-actions/dto/bulk-action-id.dto';
+import { RequirePermissions } from 'src/common/decorators/require-permission.decorator';
 
 @UsePipes(new ValidationPipe({ transform: true }))
 @ApiTags('Bulk Actions')
@@ -30,6 +31,7 @@ export class BulkActionsController {
     type: String,
   })
   @Get(':id/report/download')
+  @RequirePermissions({ resource: 'bulk_actions', actions: ['download'] })
   async downloadReport(
     @Param() { id }: BulkActionIdDto,
     @Res() res: Response,

@@ -1582,6 +1582,7 @@
   "oauth.mfa.title": "Enter your verification code",
   "oauth.mfa.totpUnavailable": "This account can't be verified with an authenticator app here. Finish signing in from the Redis Cloud console.",
   "oauth.mfa.verify": "Verify",
+  "permissions.disabled.tooltip": "Your role does not allow this action.",
   "pubsub.empty.description": "Subscribe to the Channel to see all the messages published to your database",
   "pubsub.empty.imageAlt": "Pub/Sub",
   "pubsub.empty.productionWarning": "Running in production may decrease performance and memory available.",

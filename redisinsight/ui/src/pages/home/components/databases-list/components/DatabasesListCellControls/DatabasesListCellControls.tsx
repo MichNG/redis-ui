@@ -11,7 +11,14 @@ import {
   EditIcon,
   MoreactionsIcon,
 } from 'uiSrc/components/base/icons'
-import { FeatureFlags } from 'uiSrc/constants'
+import {
+  FeatureFlags,
+  PermissionAction,
+  PermissionResource,
+} from 'uiSrc/constants'
+import { PermissionTarget } from 'uiSrc/slices/interfaces'
+import { tagScopeValues } from 'uiSrc/utils/permissions'
+import { usePermissions } from 'uiSrc/components/hooks/usePermissions'
 import { EXTERNAL_LINKS } from 'uiSrc/constants/links'
 import PopoverDelete from 'uiSrc/pages/browser/components/popover-delete/PopoverDelete'
 import { formatLongName } from 'uiSrc/utils'
@@ -38,6 +45,25 @@ const DatabasesListCellControls: IDatabaseListCell = ({ row }) => {
   const { setOpenDialog } = useHomePageDataProvider()
   const [isControlsPopoverOpen, setControlsPopoverOpen] = useState(false)
   const [isDeletePopoverOpen, setIsDeletePopoverOpen] = useState(false)
+  const { can } = usePermissions()
+
+  // Per-instance row actions: disabled with an explanatory tooltip, because the
+  // instance itself stays visible (listed) for roles that may only view it.
+  const permissionTarget: PermissionTarget = {
+    databaseId: instance.id,
+    databaseName: instance.name,
+    tags: tagScopeValues(instance.tags),
+  }
+  const canEditInstance = can(
+    PermissionResource.Database,
+    PermissionAction.Edit,
+    permissionTarget,
+  )
+  const canDeleteInstance = can(
+    PermissionResource.Database,
+    PermissionAction.Delete,
+    permissionTarget,
+  )
 
   const deletingId = isDeletePopoverOpen ? `${instance.id + suffix}` : ''
   const closeControlsPopover = () => setControlsPopoverOpen(false)
@@ -98,21 +124,30 @@ const DatabasesListCellControls: IDatabaseListCell = ({ row }) => {
           data-testid={`controls-popover-${instance.id}`}
         >
           <Col>
-            <EmptyButton
-              justify="start"
-              icon={EditIcon}
-              className="editInstanceBtn"
-              aria-label={t(
-                'home.databaseList.controls.ariaLabel.editInstance',
-              )}
-              onClick={() => {
-                handleClickEditInstance(instance)
-                setOpenDialog(OpenDialogName.EditDatabase) // if instance?
-              }}
-              data-testid={`edit-instance-${instance.id}`}
+            <RiTooltip
+              content={
+                canEditInstance ? undefined : t('permissions.disabled.tooltip')
+              }
+              position="left"
+              anchorClassName="inline-flex"
             >
-              {t('home.databaseList.controls.button.editDatabase')}
-            </EmptyButton>
+              <EmptyButton
+                justify="start"
+                icon={EditIcon}
+                className="editInstanceBtn"
+                aria-label={t(
+                  'home.databaseList.controls.ariaLabel.editInstance',
+                )}
+                disabled={!canEditInstance}
+                onClick={() => {
+                  handleClickEditInstance(instance)
+                  setOpenDialog(OpenDialogName.EditDatabase) // if instance?
+                }}
+                data-testid={`edit-instance-${instance.id}`}
+              >
+                {t('home.databaseList.controls.button.editDatabase')}
+              </EmptyButton>
+            </RiTooltip>
             <PopoverDelete
               header={formatLongName(instance.name, 50, 10, '...')}
               text={t('home.databaseList.controls.deleteConfirm.text')}
@@ -132,6 +167,7 @@ const DatabasesListCellControls: IDatabaseListCell = ({ row }) => {
               buttonLabel={t(
                 'home.databaseList.controls.button.removeDatabase',
               )}
+              disabled={!canDeleteInstance}
             />
           </Col>
         </RiPopover>

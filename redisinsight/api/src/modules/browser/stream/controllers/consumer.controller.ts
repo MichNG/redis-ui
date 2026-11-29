@@ -26,6 +26,7 @@ import { ApiQueryRedisStringEncoding } from 'src/common/decorators';
 import { ClientMetadata } from 'src/common/models';
 import { BrowserSerializeInterceptor } from 'src/common/interceptors';
 import { BrowserBaseController } from 'src/modules/browser/browser.base.controller';
+import { RequirePermissions } from 'src/common/decorators/require-permission.decorator';
 
 @ApiTags('Browser: Streams')
 @UseInterceptors(BrowserSerializeInterceptor)
@@ -49,6 +50,7 @@ export class ConsumerController extends BrowserBaseController {
     ],
   })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['view'], valueFrom: 'body.keyName' })
   async getConsumers(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: GetConsumersDto,
@@ -61,6 +63,7 @@ export class ConsumerController extends BrowserBaseController {
     description: 'Delete Consumer(s) from the Consumer Group',
     statusCode: 200,
   })
+  @RequirePermissions({ resource: 'browser', actions: ['delete'], valueFrom: 'body.keyName' })
   async deleteConsumers(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: DeleteConsumersDto,
@@ -81,6 +84,7 @@ export class ConsumerController extends BrowserBaseController {
     ],
   })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['view'], valueFrom: 'body.keyName' })
   async getPendingEntries(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: GetPendingEntriesDto,
@@ -99,6 +103,7 @@ export class ConsumerController extends BrowserBaseController {
       },
     ],
   })
+  @RequirePermissions({ resource: 'browser', actions: ['edit'], valueFrom: 'body.keyName' })
   async ackPendingEntries(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: AckPendingEntriesDto,
@@ -117,6 +122,7 @@ export class ConsumerController extends BrowserBaseController {
       },
     ],
   })
+  @RequirePermissions({ resource: 'browser', actions: ['edit'], valueFrom: 'body.keyName' })
   async claimPendingEntries(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: ClaimPendingEntryDto,

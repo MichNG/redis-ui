@@ -34,6 +34,7 @@ import { VectorSetService } from 'src/modules/browser/vector-set/vector-set.serv
 import { BrowserSerializeInterceptor } from 'src/common/interceptors';
 import { BrowserBaseController } from 'src/modules/browser/browser.base.controller';
 import { Response } from 'express';
+import { RequirePermissions } from 'src/common/decorators/require-permission.decorator';
 
 @ApiTags('Browser: VectorSet')
 @UseInterceptors(BrowserSerializeInterceptor)
@@ -52,6 +53,7 @@ export class VectorSetController extends BrowserBaseController {
     statusCode: 201,
   })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['create'], valueFrom: 'body.keyName' })
   async createVectorSet(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: CreateVectorSetDto,
@@ -65,6 +67,7 @@ export class VectorSetController extends BrowserBaseController {
     statusCode: 200,
   })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['edit'], valueFrom: 'body.keyName' })
   async addElements(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: AddElementsToVectorSetDto,
@@ -86,6 +89,7 @@ export class VectorSetController extends BrowserBaseController {
     ],
   })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['view'], valueFrom: 'body.keyName' })
   async getElements(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: GetVectorSetElementsDto,
@@ -107,6 +111,7 @@ export class VectorSetController extends BrowserBaseController {
     ],
   })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['view'], valueFrom: 'body.keyName' })
   async getElementDetails(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: VectorSetElementKeyDto,
@@ -127,6 +132,7 @@ export class VectorSetController extends BrowserBaseController {
     ],
   })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['edit'], valueFrom: 'body.keyName' })
   async setElementAttribute(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: SetVectorSetElementAttributeDto,
@@ -153,6 +159,7 @@ export class VectorSetController extends BrowserBaseController {
     ],
   })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['view'], valueFrom: 'body.keyName' })
   async downloadEmbedding(
     @Res() res: Response,
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
@@ -200,6 +207,7 @@ export class VectorSetController extends BrowserBaseController {
     ],
   })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['delete'], valueFrom: 'body.keyName' })
   async deleteElements(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: DeleteVectorSetElementsDto,
@@ -222,6 +230,7 @@ export class VectorSetController extends BrowserBaseController {
     ],
   })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['view'], valueFrom: 'body.keyName' })
   async similaritySearch(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: SimilaritySearchDto,
@@ -245,6 +254,7 @@ export class VectorSetController extends BrowserBaseController {
     ],
   })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['view'], valueFrom: 'body.keyName' })
   async getSimilaritySearchPreview(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: SimilaritySearchDto,

@@ -7,7 +7,11 @@ import { Trans, useTranslation, escapeTrans } from 'uiSrc/i18n'
 
 import { formatLongName, isEqualBuffers, stringToBuffer } from 'uiSrc/utils'
 import InlineItemEditor from 'uiSrc/components/inline-item-editor/InlineItemEditor'
-import { getTextUnprintableCharacters } from 'uiSrc/constants'
+import {
+  getTextUnprintableCharacters,
+  PermissionAction,
+  PermissionResource,
+} from 'uiSrc/constants'
 import { AddCommonFieldsFormConfig } from 'uiSrc/pages/browser/components/add-key/constants/fields-config'
 import {
   initialKeyInfo,
@@ -17,6 +21,7 @@ import {
 } from 'uiSrc/slices/browser/keys'
 import { connectedInstanceSelector } from 'uiSrc/slices/instances/instances'
 import { RedisResponseBuffer } from 'uiSrc/slices/interfaces'
+import { useInstancePermissions } from 'uiSrc/components/hooks/useInstancePermissions'
 
 import {
   getBasedOnViewTypeEvent,
@@ -70,11 +75,22 @@ const KeyDetailsHeaderName = ({ onEditKey }: Props) => {
   const [keyIsHovering, setKeyIsHovering] = useState(false)
   const [keyIsEditable, setKeyIsEditable] = useState(true)
   const { requestConfirmation } = useProductionWriteConfirmation()
+  const { canOnInstance } = useInstancePermissions()
+
+  // Per-key edit (rename): the key stays visible but a viewer cannot rename it,
+  // so the inline editor is disabled with an explanatory tooltip.
+  const canEditKey = canOnInstance(
+    PermissionResource.Browser,
+    PermissionAction.Edit,
+    keyProp,
+  )
 
   useEffect(() => {
     setKey(keyProp)
-    setKeyIsEditable(isEqualBuffers(keyBuffer, stringToBuffer(keyProp || '')))
-  }, [keyProp, ttlProp, keyBuffer])
+    setKeyIsEditable(
+      canEditKey && isEqualBuffers(keyBuffer, stringToBuffer(keyProp || '')),
+    )
+  }, [keyProp, ttlProp, keyBuffer, canEditKey])
 
   const keyNameRef = useRef<HTMLInputElement>(null)
 
@@ -89,6 +105,9 @@ const KeyDetailsHeaderName = ({ onEditKey }: Props) => {
   }
 
   const onClickKey = () => {
+    if (!keyIsEditable) {
+      return
+    }
     setKeyIsEditing(true)
   }
 
@@ -176,7 +195,11 @@ const KeyDetailsHeaderName = ({ onEditKey }: Props) => {
         <InlineItemEditor
           onApply={() => applyEditKey()}
           isDisabled={!keyIsEditable}
-          disabledTooltipText={getTextUnprintableCharacters(t)}
+          disabledTooltipText={
+            canEditKey
+              ? getTextUnprintableCharacters(t)
+              : t('permissions.disabled.tooltip')
+          }
           onDecline={(event) => cancelEditKey(event)}
           viewChildrenMode={!keyIsEditing}
           isLoading={loading}
@@ -207,7 +230,7 @@ const KeyDetailsHeaderName = ({ onEditKey }: Props) => {
       </RiTooltip>
       {!keyIsEditing && keyIsHovering && (
         <Row align="center">
-          <RiIcon size="M" type="EditIcon" />
+          {canEditKey && <RiIcon size="M" type="EditIcon" />}
           <CopyButton
             copy={key!}
             onCopy={handleCopy}

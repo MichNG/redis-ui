@@ -16,7 +16,12 @@ import {
   keysSelector,
 } from 'uiSrc/slices/browser/keys'
 import { SCAN_TREE_COUNT_DEFAULT } from 'uiSrc/constants/api'
-import { TutorialsIds } from 'uiSrc/constants'
+import {
+  PermissionAction,
+  PermissionResource,
+  TutorialsIds,
+} from 'uiSrc/constants'
+import { useInstancePermissions } from 'uiSrc/components/hooks/useInstancePermissions'
 
 import { Spacer } from 'uiSrc/components/base/layout/spacer'
 import { Title } from 'uiSrc/components/base/text/Title'
@@ -39,6 +44,14 @@ const NoKeysFound = (props: Props) => {
 
   const dispatch = useAppDispatch()
   const history = useHistory()
+  const { canOnInstance } = useInstancePermissions()
+
+  // Both affordances on the empty state create keys, so they are hidden
+  // without `browser.create`.
+  const canCreateKey = canOnInstance(
+    PermissionResource.Browser,
+    PermissionAction.Create,
+  )
 
   const onSuccessLoadData = () => {
     if (openedPanel !== SidePanels.AiAssistant) {
@@ -70,14 +83,18 @@ const NoKeysFound = (props: Props) => {
       </Title>
       <Spacer />
       <Row gap="m" align="center">
-        <LoadSampleData onSuccess={onSuccessLoadData} />
-        <AddKeysManuallyButton
-          icon={PlusIcon}
-          onClick={() => onAddKeyPanel(true)}
-          data-testid="add-key-msg-btn"
-        >
-          {t('browser.noKeysFound.addKeyManually')}
-        </AddKeysManuallyButton>
+        {canCreateKey && (
+          <>
+            <LoadSampleData onSuccess={onSuccessLoadData} />
+            <AddKeysManuallyButton
+              icon={PlusIcon}
+              onClick={() => onAddKeyPanel(true)}
+              data-testid="add-key-msg-btn"
+            >
+              {t('browser.noKeysFound.addKeyManually')}
+            </AddKeysManuallyButton>
+          </>
+        )}
       </Row>
     </Col>
   )

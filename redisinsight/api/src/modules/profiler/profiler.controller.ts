@@ -3,6 +3,7 @@ import { Controller, Get, Param, Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { LogFileProvider } from 'src/modules/profiler/providers/log-file.provider';
 import { ApiEndpoint } from 'src/decorators/api-endpoint.decorator';
+import { RequirePermissions } from 'src/common/decorators/require-permission.decorator';
 
 @ApiTags('Profiler')
 @Controller('profiler')
@@ -14,6 +15,7 @@ export class ProfilerController {
     statusCode: 200,
   })
   @Get('/logs/:id')
+  @RequirePermissions({ resource: 'profiler', actions: ['view'] })
   async downloadLogsFile(@Res() res: Response, @Param('id') id: string) {
     const { stream, filename } = await this.logFileProvider.getDownloadData(id);
 

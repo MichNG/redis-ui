@@ -24,6 +24,7 @@ import { BrowserHistoryService } from 'src/modules/browser/browser-history/brows
 import { SessionMetadata } from 'src/common/models';
 import { RequestSessionMetadata } from 'src/common/decorators';
 import { DeleteBrowserHistoryQueryDto } from 'src/modules/browser/browser-history/dto/delete.browser-history.query.dto';
+import { RequirePermissions } from 'src/common/decorators/require-permission.decorator';
 
 @UseInterceptors(BrowserSerializeInterceptor)
 @UsePipes(new ValidationPipe({ transform: true }))
@@ -47,6 +48,7 @@ export class BrowserHistoryController {
     name: 'mode',
     enum: BrowserHistoryMode,
   })
+  @RequirePermissions({ resource: 'browser', actions: ['view'] })
   async list(
     @RequestSessionMetadata() sessionMetadata: SessionMetadata,
     @Param('dbInstance') databaseId: string,
@@ -61,6 +63,7 @@ export class BrowserHistoryController {
     statusCode: 200,
     description: 'Delete browser history item by id',
   })
+  @RequirePermissions({ resource: 'browser', actions: ['delete'] })
   async delete(
     @RequestSessionMetadata() sessionMetadata: SessionMetadata,
     @Param('dbInstance') databaseId: string,
@@ -82,6 +85,7 @@ export class BrowserHistoryController {
   })
   @ApiRedisParams()
   @Delete('')
+  @RequirePermissions({ resource: 'browser', actions: ['delete'] })
   async bulkDelete(
     @RequestSessionMetadata() sessionMetadata: SessionMetadata,
     @Param('dbInstance') databaseId: string,

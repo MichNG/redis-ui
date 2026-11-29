@@ -24,6 +24,7 @@ import { ApiQueryRedisStringEncoding } from 'src/common/decorators';
 import { ClientMetadata } from 'src/common/models';
 import { BrowserSerializeInterceptor } from 'src/common/interceptors';
 import { BrowserBaseController } from 'src/modules/browser/browser.base.controller';
+import { RequirePermissions } from 'src/common/decorators/require-permission.decorator';
 
 @ApiTags('Browser: Streams')
 @UseInterceptors(BrowserSerializeInterceptor)
@@ -48,6 +49,7 @@ export class ConsumerGroupController extends BrowserBaseController {
     ],
   })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['view'], valueFrom: 'body.keyName' })
   async getGroups(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: KeyDto,
@@ -60,6 +62,7 @@ export class ConsumerGroupController extends BrowserBaseController {
     description: 'Create stream consumer group',
     statusCode: 201,
   })
+  @RequirePermissions({ resource: 'browser', actions: ['edit'], valueFrom: 'body.keyName' })
   async createGroups(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: CreateConsumerGroupsDto,
@@ -72,6 +75,7 @@ export class ConsumerGroupController extends BrowserBaseController {
     description: 'Modify last delivered ID of the Consumer Group',
     statusCode: 200,
   })
+  @RequirePermissions({ resource: 'browser', actions: ['edit'], valueFrom: 'body.keyName' })
   async updateGroup(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: UpdateConsumerGroupDto,
@@ -91,6 +95,7 @@ export class ConsumerGroupController extends BrowserBaseController {
       },
     ],
   })
+  @RequirePermissions({ resource: 'browser', actions: ['delete'], valueFrom: 'body.keyName' })
   async deleteGroup(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: DeleteConsumerGroupsDto,

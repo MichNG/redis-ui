@@ -27,6 +27,7 @@ import {
   ClusterConnectionDetailsDto,
   RedisEnterpriseDatabase,
 } from 'src/modules/redis-enterprise/dto/cluster.dto';
+import { RequirePermissions } from 'src/common/decorators/require-permission.decorator';
 
 @ApiTags('Redis Enterprise Cluster')
 @UsePipes(new ValidationPipe({ transform: true }))
@@ -50,6 +51,7 @@ export class RedisEnterpriseController {
       },
     ],
   })
+  @RequirePermissions({ resource: 'redis_enterprise', actions: ['view'], ignoreScope: true })
   async getDatabases(
     @Body() dto: ClusterConnectionDetailsDto,
     @RequestSessionMetadata() sessionMetadata: SessionMetadata,
@@ -73,6 +75,7 @@ export class RedisEnterpriseController {
   })
   @UsePipes(new ValidationPipe({ transform: true }))
   @DatabaseManagement()
+  @RequirePermissions({ resource: 'redis_enterprise', actions: ['edit'] })
   async addRedisEnterpriseDatabases(
     @RequestSessionMetadata() sessionMetadata: SessionMetadata,
     @Body() dto: AddRedisEnterpriseDatabasesDto,

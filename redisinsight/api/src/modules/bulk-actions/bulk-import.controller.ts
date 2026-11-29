@@ -23,6 +23,7 @@ import {
   ImportVectorCollectionDto,
   ImportArrayCollectionDto,
 } from 'src/modules/bulk-actions/dto/upload-import-file-by-path.dto';
+import { RequirePermissions } from 'src/common/decorators/require-permission.decorator';
 
 @UsePipes(new ValidationPipe({ transform: true }))
 @UseInterceptors(ClassSerializerInterceptor)
@@ -42,6 +43,7 @@ export class BulkImportController {
       },
     ],
   })
+  @RequirePermissions({ resource: 'bulk_actions', actions: ['create'] })
   async import(
     @Req() req: Request,
     @ClientMetadataParam() clientMetadata: ClientMetadata,
@@ -67,6 +69,7 @@ export class BulkImportController {
       },
     ],
   })
+  @RequirePermissions({ resource: 'bulk_actions', actions: ['create'] })
   async uploadFromTutorial(
     @Body() dto: UploadImportFileByPathDto,
     @ClientMetadataParam() clientMetadata: ClientMetadata,
@@ -84,6 +87,7 @@ export class BulkImportController {
       },
     ],
   })
+  @RequirePermissions({ resource: 'bulk_actions', actions: ['create'] })
   async importDefaultData(
     @ClientMetadataParam() clientMetadata: ClientMetadata,
   ): Promise<IBulkActionOverview> {
@@ -100,6 +104,7 @@ export class BulkImportController {
       },
     ],
   })
+  @RequirePermissions({ resource: 'bulk_actions', actions: ['create'] })
   async importVectorCollection(
     @Body() dto: ImportVectorCollectionDto,
     @ClientMetadataParam() clientMetadata: ClientMetadata,
@@ -117,6 +122,7 @@ export class BulkImportController {
       },
     ],
   })
+  @RequirePermissions({ resource: 'bulk_actions', actions: ['create'] })
   async importArrayCollection(
     @Body() dto: ImportArrayCollectionDto,
     @ClientMetadataParam() clientMetadata: ClientMetadata,

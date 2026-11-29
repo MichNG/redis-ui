@@ -16,7 +16,9 @@ export const RBAC_RESOURCES = {
   workbench: ['view', 'execute'],
   pubsub: ['view', 'publish'],
   profiler: ['view', 'start', 'stop'],
-  slowlog: ['view'],
+  // `edit` matters: RESET and CONFIG SET mutate the server, and without a
+  // distinct action a read-only role could still clear the slow log.
+  slowlog: ['view', 'edit'],
   analysis: ['view', 'create', 'delete'],
   cluster_monitor: ['view'],
   bulk_actions: ['view', 'create', 'delete', 'download'],

@@ -23,10 +23,13 @@ import {
   CommandSubscribe,
   CommandHello3,
   Pages,
+  PermissionAction,
+  PermissionResource,
 } from 'uiSrc/constants'
 import { getCommandRepeat, isRepeatCountCorrect } from 'uiSrc/utils'
 import { ConnectionType } from 'uiSrc/slices/interfaces'
 import { connectedInstanceSelector } from 'uiSrc/slices/instances/instances'
+import { useInstancePermissions } from 'uiSrc/components/hooks/useInstancePermissions'
 import { sendEventTelemetry, TelemetryEvent } from 'uiSrc/telemetry'
 import {
   checkUnsupportedCommand,
@@ -60,6 +63,7 @@ const CliBodyWrapper = () => {
   const history = useHistory()
   const dispatch = useAppDispatch()
   const { instanceId = '' } = useParams<{ instanceId: string }>()
+  const { canOnInstance } = useInstancePermissions()
   const { data = [] } = useAppSelector(outputSelector)
   const {
     errorClient: error,
@@ -130,6 +134,14 @@ const CliBodyWrapper = () => {
   )
 
   const handleSubmit = () => {
+    // The CLI executes commands on Enter with no rendered run control, so the
+    // `workbench.execute` gate lives here (Workbench and CLI share this
+    // permission, per the RBAC resource catalogue).
+    if (
+      !canOnInstance(PermissionResource.Workbench, PermissionAction.Execute)
+    ) {
+      return
+    }
     const [commandLine, countRepeat] = getCommandRepeat(
       decode(command).trim() || '',
     )

@@ -5,8 +5,14 @@ import cx from 'classnames'
 import { useTheme } from '@redis-ui/styles'
 import { Environment } from 'apiClient'
 
-import { FeatureFlags, Pages } from 'uiSrc/constants'
+import {
+  FeatureFlags,
+  Pages,
+  PermissionAction,
+  PermissionResource,
+} from 'uiSrc/constants'
 import { useDatabaseEnvironment } from 'uiSrc/components/hooks/useDatabaseEnvironment'
+import { useInstancePermissions } from 'uiSrc/components/hooks/useInstancePermissions'
 import { EnvironmentBadge } from 'uiSrc/components/environment-badge'
 import { selectOnFocus } from 'uiSrc/utils'
 import { sendEventTelemetry, TelemetryEvent } from 'uiSrc/telemetry'
@@ -94,6 +100,13 @@ const InstanceHeader = ({ onChangeDbIndex }: Props) => {
   const [isDbIndexEditing, setIsDbIndexEditing] = useState<boolean>(false)
 
   const dispatch = useAppDispatch()
+  const { canOnInstance } = useInstancePermissions()
+
+  // Editing the connected database index is an instance `edit` action.
+  const canEditInstance = canOnInstance(
+    PermissionResource.Database,
+    PermissionAction.Edit,
+  )
 
   useEffect(() => {
     setDbIndex(String(db || 0))
@@ -262,23 +275,36 @@ const InstanceHeader = ({ onChangeDbIndex }: Props) => {
                             </InlineItemEditor>
                           </div>
                         ) : (
-                          <EmptyButton
-                            icon={EditIcon}
-                            iconSide="right"
-                            onClick={() => setIsDbIndexEditing(true)}
-                            className={styles.buttonDbIndex}
-                            disabled={isDbIndexDisabled || instanceLoading}
-                            data-testid="change-index-btn"
+                          <RiTooltip
+                            position="bottom"
+                            content={
+                              canEditInstance
+                                ? t('instanceHeader.databaseIndex')
+                                : t('permissions.disabled.tooltip')
+                            }
                           >
-                            <span
-                              style={{
-                                fontSize: 14,
-                                marginBottom: '-2px',
-                              }}
+                            <EmptyButton
+                              icon={EditIcon}
+                              iconSide="right"
+                              onClick={() => setIsDbIndexEditing(true)}
+                              className={styles.buttonDbIndex}
+                              disabled={
+                                isDbIndexDisabled ||
+                                instanceLoading ||
+                                !canEditInstance
+                              }
+                              data-testid="change-index-btn"
                             >
-                              db{db || 0}
-                            </span>
-                          </EmptyButton>
+                              <span
+                                style={{
+                                  fontSize: 14,
+                                  marginBottom: '-2px',
+                                }}
+                              >
+                                db{db || 0}
+                              </span>
+                            </EmptyButton>
+                          </RiTooltip>
                         )}
                       </div>
                     </FlexItem>

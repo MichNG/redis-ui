@@ -19,6 +19,7 @@ import { CreatePluginStateDto } from 'src/modules/workbench/dto/create-plugin-st
 import { PluginState } from 'src/modules/workbench/models/plugin-state';
 import { ClientMetadata } from 'src/common/models';
 import { WorkbenchClientMetadata } from 'src/modules/workbench/decorators/workbench-client-metadata.decorator';
+import { RequirePermissions } from 'src/common/decorators/require-permission.decorator';
 
 @ApiTags('Plugins')
 @UsePipes(new ValidationPipe({ transform: true }))
@@ -39,6 +40,7 @@ export class PluginsController {
   @Post('/command-executions')
   @UseInterceptors(ClassSerializerInterceptor)
   @ApiRedisParams()
+  @RequirePermissions({ resource: 'workbench', actions: ['execute'] })
   async sendCommand(
     @WorkbenchClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: CreateCommandExecutionDto,
@@ -60,6 +62,7 @@ export class PluginsController {
   @Get('/commands')
   @UseInterceptors(ClassSerializerInterceptor)
   @ApiRedisParams()
+  @RequirePermissions({ resource: 'workbench', actions: ['view'] })
   async getPluginCommands(
     @WorkbenchClientMetadata() clientMetadata: ClientMetadata,
   ): Promise<string[]> {
@@ -73,6 +76,7 @@ export class PluginsController {
   @Post('/:visualizationId/command-executions/:id/state')
   @UseInterceptors(ClassSerializerInterceptor)
   @ApiRedisParams()
+  @RequirePermissions({ resource: 'workbench', actions: ['execute'] })
   async saveState(
     @WorkbenchClientMetadata() clientMetadata: ClientMetadata,
     @Param('visualizationId') visualizationId: string,
@@ -101,6 +105,7 @@ export class PluginsController {
   @Get('/:visualizationId/command-executions/:id/state')
   @UseInterceptors(ClassSerializerInterceptor)
   @ApiRedisParams()
+  @RequirePermissions({ resource: 'workbench', actions: ['view'] })
   async getState(
     @WorkbenchClientMetadata() clientMetadata: ClientMetadata,
     @Param('visualizationId') visualizationId: string,

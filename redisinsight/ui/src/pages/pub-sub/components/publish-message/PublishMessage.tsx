@@ -7,7 +7,9 @@ import {
 } from 'uiSrc/slices/app/context'
 import { ConnectionType } from 'uiSrc/slices/interfaces'
 import { publishMessageAction } from 'uiSrc/slices/pubsub/pubsub'
+import { PermissionAction, PermissionResource } from 'uiSrc/constants'
 import { useConnectionType } from 'uiSrc/components/hooks/useConnectionType'
+import { useInstancePermissions } from 'uiSrc/components/hooks/useInstancePermissions'
 import { useTranslation } from 'uiSrc/i18n'
 
 import { Col, FlexItem, Row } from 'uiSrc/components/base/layout/flex'
@@ -40,6 +42,14 @@ const PublishMessage = () => {
 
   const { instanceId } = useParams<{ instanceId: string }>()
   const dispatch = useAppDispatch()
+  const { canOnInstance } = useInstancePermissions()
+
+  // Publishing is a whole-feature action: hide the control (and guard the
+  // submit handler so the Enter key cannot bypass it) for read-only roles.
+  const canPublish = canOnInstance(
+    PermissionResource.PubSub,
+    PermissionAction.Publish,
+  )
 
   useEffect(
     () => () => {
@@ -73,6 +83,9 @@ const PublishMessage = () => {
 
   const onFormSubmit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault()
+    if (!canPublish) {
+      return
+    }
     setIsShowBadge(false)
     dispatch(publishMessageAction(instanceId, channel, message, onSuccess))
   }
@@ -132,7 +145,7 @@ const PublishMessage = () => {
           </ResultWrapper>
         )}
 
-        {!isShowBadge && (
+        {!isShowBadge && canPublish && (
           <ButtonWrapper justify="end" grow={false}>
             <FlexItem>
               <PrimaryButton

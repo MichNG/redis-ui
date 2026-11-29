@@ -16,6 +16,7 @@ import { UpdateSlowLogConfigDto } from 'src/modules/slow-log/dto/update-slow-log
 import { GetSlowLogsDto } from 'src/modules/slow-log/dto/get-slow-logs.dto';
 import { ClientMetadataParam } from 'src/common/decorators';
 import { ClientMetadata } from 'src/common/models';
+import { RequirePermissions } from 'src/common/decorators/require-permission.decorator';
 
 @ApiTags('Slow Logs')
 @Controller('slow-logs')
@@ -35,6 +36,7 @@ export class SlowLogController {
     ],
   })
   @Get('')
+  @RequirePermissions({ resource: 'slowlog', actions: ['view'] })
   async getSlowLogs(
     @ClientMetadataParam({
       ignoreDbIndex: true,
@@ -50,6 +52,7 @@ export class SlowLogController {
     statusCode: 200,
   })
   @Delete('')
+  @RequirePermissions({ resource: 'slowlog', actions: ['edit'] })
   async resetSlowLogs(
     @ClientMetadataParam({
       ignoreDbIndex: true,
@@ -70,6 +73,7 @@ export class SlowLogController {
     ],
   })
   @Get('config')
+  @RequirePermissions({ resource: 'slowlog', actions: ['view'] })
   async getConfig(
     @ClientMetadataParam({
       ignoreDbIndex: true,
@@ -90,6 +94,7 @@ export class SlowLogController {
     ],
   })
   @Patch('config')
+  @RequirePermissions({ resource: 'slowlog', actions: ['edit'] })
   async updateConfig(
     @ClientMetadataParam({
       ignoreDbIndex: true,

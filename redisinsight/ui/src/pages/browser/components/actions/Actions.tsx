@@ -15,12 +15,18 @@ import {
   setBulkDeleteKeyCount,
   setBulkDeleteSearch,
 } from 'uiSrc/slices/browser/bulkActions'
-import { BulkActionsType, FeatureFlags } from 'uiSrc/constants'
+import {
+  BulkActionsType,
+  FeatureFlags,
+  PermissionAction,
+  PermissionResource,
+} from 'uiSrc/constants'
 import { SubscriptionsIcon } from 'uiSrc/components/base/icons'
 import { FeatureFlagComponent } from 'uiSrc/components'
 import { connectedInstanceSelector } from 'uiSrc/slices/instances/instances'
 import { keysSelector } from 'uiSrc/slices/browser/keys'
 import { Row } from 'uiSrc/components/base/layout/flex'
+import { useInstancePermissions } from 'uiSrc/components/hooks/useInstancePermissions'
 import { useTranslation } from 'uiSrc/i18n'
 
 export interface Props {
@@ -32,6 +38,25 @@ const Actions = ({ handleAddKeyPanel, handleBulkActionsPanel }: Props) => {
   const dispatch = useAppDispatch()
   const { id: instanceId } = useAppSelector(connectedInstanceSelector)
   const { viewType, search, filter } = useAppSelector(keysSelector)
+  const { canOnInstance } = useInstancePermissions()
+
+  // Whole-feature actions: hidden rather than disabled, because the user can
+  // never perform them. Per-key actions (edit/delete) live in the key rows and
+  // are disabled with a tooltip instead.
+  const canCreateKey = canOnInstance(
+    PermissionResource.Browser,
+    PermissionAction.Create,
+  )
+  const canDeleteKeys = canOnInstance(
+    PermissionResource.Browser,
+    PermissionAction.Delete,
+  )
+  const canUploadKeys = canOnInstance(
+    PermissionResource.BulkActions,
+    PermissionAction.Create,
+  )
+  const canUseBulkActions = canDeleteKeys || canUploadKeys
+
   const openAddKeyPanel = () => {
     handleAddKeyPanel(true)
     sendEventTelemetry({
@@ -87,10 +112,12 @@ const Actions = ({ handleAddKeyPanel, handleBulkActionsPanel }: Props) => {
         marginLeft: 12,
       }}
     >
-      <FeatureFlagComponent name={FeatureFlags.envDependent}>
-        {BulkActionsBtn}
-      </FeatureFlagComponent>
-      {AddKeyBtn}
+      {canUseBulkActions && (
+        <FeatureFlagComponent name={FeatureFlags.envDependent}>
+          {BulkActionsBtn}
+        </FeatureFlagComponent>
+      )}
+      {canCreateKey && AddKeyBtn}
     </Row>
   )
 }

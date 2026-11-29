@@ -73,7 +73,7 @@ export class PermissionGuard implements CanActivate {
         resource: permission.resource,
         actions: permission.actions,
         target,
-        value: permission.value,
+        value: permission.value ?? this.resolveValue(request, permission.valueFrom),
         ignoreScope: permission.ignoreScope === true,
       };
 
@@ -90,6 +90,52 @@ export class PermissionGuard implements CanActivate {
     }
 
     return true;
+  }
+
+  /**
+   * Resolves a value target from the request via a dotted path.
+   *
+   * Guards run after the body-parser middleware, so `body.*` is available even
+   * though the guard executes before the handler — which matters because Redis
+   * key names live in the request body for most browser endpoints, not in the
+   * URL.
+   */
+  private resolveValue(
+    request: Request,
+    source?: string,
+  ): string | undefined {
+    if (!source) {
+      return undefined;
+    }
+
+    const [scope, ...rest] = source.split('.');
+    const field = rest.join('.');
+    if (!field) {
+      return undefined;
+    }
+
+    const roots: Record<string, unknown> = {
+      params: request.params,
+      body: request.body,
+      query: request.query,
+    };
+
+    const root = roots[scope];
+    if (root === undefined || root === null) {
+      return undefined;
+    }
+
+    const value = field
+      .split('.')
+      .reduce<unknown>(
+        (acc, key) =>
+          acc === undefined || acc === null
+            ? undefined
+            : (acc as Record<string, unknown>)[key],
+        root,
+      );
+
+    return typeof value === 'string' ? value : undefined;
   }
 
   /**

@@ -38,45 +38,59 @@ export const OidcUserProfile = () => {
 
   return (
     <OutsideClickDetector onOutsideClick={() => setIsProfileOpen(false)}>
-      <Menu open={isProfileOpen}>
-        <Menu.Trigger
-          withButton
-          onClick={handleToggleProfile}
-          data-testid="user-profile-btn"
-        >
-          <ProfileIcon
-            size="L"
-            fullName={user.username}
-            role="presentation"
-            style={{ cursor: 'pointer' }}
-          />
-        </Menu.Trigger>
-        <Menu.Content
-          data-testid="user-profile-popover-content"
-          style={{ minWidth: 330 }}
-        >
-          <Menu.Content.Label
-            text={user.username}
-            data-testid="profile-username"
-          />
-          {!!user.roles?.length && (
-            <Menu.Content.Label
-              text={user.roles.join(', ')}
-              data-testid="profile-roles"
+      {/*
+        The wrapper MUST be a DOM element.
+        `OutsideClickDetector` stamps "this click was inside me" onto the native
+        event by cloning its child with onMouseDown/onMouseUp handlers, relying
+        on React's synthetic events bubbling from the portal back up the React
+        tree. Passing `<Menu>` directly puts those handlers on a component that
+        does not forward them to a DOM node, so the stamp is never written, every
+        mousedown inside the menu counts as an outside click, and the menu closes
+        on mouseup -- which means the browser never dispatches a `click` to the
+        item and the menu becomes impossible to use with a mouse.
+        (No jsdom test can catch this: jsdom dispatches clicks directly.)
+      */}
+      <div>
+        <Menu open={isProfileOpen}>
+          <Menu.Trigger
+            withButton
+            onClick={handleToggleProfile}
+            data-testid="user-profile-btn"
+          >
+            <ProfileIcon
+              size="L"
+              fullName={user.username}
+              role="presentation"
+              style={{ cursor: 'pointer' }}
             />
-          )}
-          <Menu.Content.Separator />
-          <Menu.Content.Item
-            role="presentation"
-            subHead="Sign out"
-            text=""
-            icon={SignoutIcon}
-            onClick={handleClickSignOut}
-            data-testid="profile-sign-out"
-          />
-          <Menu.Content.DropdownArrow />
-        </Menu.Content>
-      </Menu>
+          </Menu.Trigger>
+          <Menu.Content
+            data-testid="user-profile-popover-content"
+            style={{ minWidth: 330 }}
+          >
+            <Menu.Content.Label
+              text={user.username}
+              data-testid="profile-username"
+            />
+            {!!user.roles?.length && (
+              <Menu.Content.Label
+                text={user.roles.join(', ')}
+                data-testid="profile-roles"
+              />
+            )}
+            <Menu.Content.Separator />
+            <Menu.Content.Item
+              role="presentation"
+              subHead="Sign out"
+              text=""
+              icon={SignoutIcon}
+              onClick={handleClickSignOut}
+              data-testid="profile-sign-out"
+            />
+            <Menu.Content.DropdownArrow />
+          </Menu.Content>
+        </Menu>
+      </div>
     </OutsideClickDetector>
   )
 }

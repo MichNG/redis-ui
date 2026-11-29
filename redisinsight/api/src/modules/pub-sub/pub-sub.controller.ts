@@ -12,6 +12,7 @@ import { PublishDto } from 'src/modules/pub-sub/dto/publish.dto';
 import { PublishResponse } from 'src/modules/pub-sub/dto/publish.response';
 import { ClientMetadata } from 'src/common/models';
 import { ClientMetadataParam } from 'src/common/decorators';
+import { RequirePermissions } from 'src/common/decorators/require-permission.decorator';
 
 @ApiTags('Pub/Sub')
 @Controller('pub-sub')
@@ -31,6 +32,7 @@ export class PubSubController {
       },
     ],
   })
+  @RequirePermissions({ resource: 'pubsub', actions: ['publish'] })
   async publish(
     @ClientMetadataParam({
       ignoreDbIndex: true,

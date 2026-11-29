@@ -10,6 +10,8 @@ import { Props as InlineItemEditorProps } from 'uiSrc/components/inline-item-edi
 import { Text } from 'uiSrc/components/base/text'
 import { EditIcon } from 'uiSrc/components/base/icons'
 import { IconButton } from 'uiSrc/components/base/forms/buttons'
+import { PermissionAction, PermissionResource } from 'uiSrc/constants'
+import { useInstancePermissions } from 'uiSrc/components/hooks/useInstancePermissions'
 import {
   BrowserConfirmationCommandId,
   useProductionWriteConfirmation,
@@ -52,6 +54,14 @@ const EditableInput = (props: Props) => {
   const [isHovering, setIsHovering] = useState(false)
   const { t } = useTranslation()
   const { requestConfirmation } = useProductionWriteConfirmation()
+  const { canOnInstance } = useInstancePermissions()
+
+  // Per-field value edit: disabled with a tooltip for roles without
+  // `browser.edit`.
+  const canEdit = canOnInstance(
+    PermissionResource.Browser,
+    PermissionAction.Edit,
+  )
 
   if (!isEditing) {
     return (
@@ -70,7 +80,9 @@ const EditableInput = (props: Props) => {
         </Text>
         {isHovering && (
           <RiTooltip
-            content={editToolTipContent}
+            content={
+              canEdit ? editToolTipContent : t('permissions.disabled.tooltip')
+            }
             anchorClassName={styles.editBtnAnchor}
             data-testid={`${testIdPrefix}_edit-tooltip-${field}`}
           >
@@ -78,7 +90,7 @@ const EditableInput = (props: Props) => {
               icon={EditIcon}
               aria-label={t('browser.keyDetails.editable.editAria')}
               className={cx('editFieldBtn', styles.editBtn)}
-              disabled={isEditDisabled}
+              disabled={isEditDisabled || !canEdit}
               onClick={(e: React.MouseEvent) => {
                 e.stopPropagation()
                 onEdit?.(true)

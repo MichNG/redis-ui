@@ -26,6 +26,7 @@ import { ApiEndpoint } from 'src/decorators/api-endpoint.decorator';
 import { Response } from 'express';
 import { StringService } from 'src/modules/browser/string/string.service';
 import { BrowserBaseController } from 'src/modules/browser/browser.base.controller';
+import { RequirePermissions } from 'src/common/decorators/require-permission.decorator';
 
 @ApiTags('Browser: String')
 @UseInterceptors(BrowserSerializeInterceptor)
@@ -41,6 +42,7 @@ export class StringController extends BrowserBaseController {
   @ApiRedisParams()
   @ApiBody({ type: SetStringWithExpireDto })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['create'], valueFrom: 'body.keyName' })
   async setString(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: SetStringWithExpireDto,
@@ -59,6 +61,7 @@ export class StringController extends BrowserBaseController {
     type: GetStringValueResponse,
   })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['view'], valueFrom: 'body.keyName' })
   async getStringValue(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: GetStringInfoDto,
@@ -74,6 +77,7 @@ export class StringController extends BrowserBaseController {
   @ApiRedisParams()
   @ApiBody({ type: GetKeyInfoDto })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['view'], valueFrom: 'body.keyName' })
   async downloadStringFile(
     @Res() res: Response,
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
@@ -96,6 +100,7 @@ export class StringController extends BrowserBaseController {
   @ApiRedisParams()
   @ApiBody({ type: SetStringDto })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['edit'], valueFrom: 'body.keyName' })
   async updateStringValue(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: SetStringDto,

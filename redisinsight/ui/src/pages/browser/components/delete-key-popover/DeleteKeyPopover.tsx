@@ -2,7 +2,12 @@ import React from 'react'
 
 import cx from 'classnames'
 import { Environment } from 'apiClient'
-import { KeyTypes, ModulesKeyTypes } from 'uiSrc/constants'
+import {
+  KeyTypes,
+  ModulesKeyTypes,
+  PermissionAction,
+  PermissionResource,
+} from 'uiSrc/constants'
 import { formatLongName } from 'uiSrc/utils'
 import { RedisResponseBuffer } from 'uiSrc/slices/interfaces'
 import {
@@ -11,7 +16,9 @@ import {
 } from 'uiSrc/components/base/forms/buttons'
 import { DeleteIcon } from 'uiSrc/components/base/icons'
 import ConfirmationPopover from 'uiSrc/components/confirmation-popover'
+import { RiTooltip } from 'uiSrc/components/base'
 import { useDatabaseEnvironment } from 'uiSrc/components/hooks/useDatabaseEnvironment'
+import { useInstancePermissions } from 'uiSrc/components/hooks/useInstancePermissions'
 import { useTranslation } from 'uiSrc/i18n'
 
 export interface DeleteProps {
@@ -37,7 +44,16 @@ export const DeleteKeyPopover = ({
 }: DeleteProps) => {
   const { t } = useTranslation()
   const { environment } = useDatabaseEnvironment()
+  const { canOnInstance } = useInstancePermissions()
   const bypassConfirmation = environment === Environment.Development
+
+  // Per-key row action: the key stays visible but is not deletable, so the
+  // control is disabled with a tooltip rather than hidden.
+  const canDelete = canOnInstance(
+    PermissionResource.Browser,
+    PermissionAction.Delete,
+    nameString,
+  )
 
   const onClick = (e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
     e.stopPropagation()
@@ -47,6 +63,16 @@ export const DeleteKeyPopover = ({
     }
     onOpenPopover(rowId, type)
   }
+
+  const deleteButton = (
+    <IconButton
+      icon={DeleteIcon}
+      onClick={onClick}
+      aria-label={t('browser.deletePopover.aria')}
+      disabled={!canDelete}
+      data-testid={`delete-key-btn-${nameString}`}
+    />
+  )
 
   return (
     <ConfirmationPopover
@@ -58,12 +84,17 @@ export const DeleteKeyPopover = ({
       closePopover={() => onOpenPopover(-1, type)}
       panelPaddingSize="l"
       button={
-        <IconButton
-          icon={DeleteIcon}
-          onClick={onClick}
-          aria-label={t('browser.deletePopover.aria')}
-          data-testid={`delete-key-btn-${nameString}`}
-        />
+        canDelete ? (
+          deleteButton
+        ) : (
+          <RiTooltip
+            content={t('permissions.disabled.tooltip')}
+            position="top"
+            anchorClassName="inline-flex"
+          >
+            {deleteButton}
+          </RiTooltip>
+        )
       }
       onClick={(e) => e.stopPropagation()}
       title={formatLongName(nameString)}

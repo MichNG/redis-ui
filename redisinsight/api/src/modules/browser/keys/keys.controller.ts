@@ -37,6 +37,7 @@ import {
   GetKeysInfoDto,
 } from 'src/modules/browser/keys/dto';
 import { BrowserSerializeInterceptor } from 'src/common/interceptors';
+import { RequirePermissions } from 'src/common/decorators/require-permission.decorator';
 
 @ApiTags('Browser: Keys')
 @UseInterceptors(BrowserSerializeInterceptor)
@@ -55,6 +56,7 @@ export class KeysController {
     isArray: true,
   })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['view'] })
   async getKeys(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: GetKeysDto,
@@ -73,6 +75,7 @@ export class KeysController {
     isArray: true,
   })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['view'] })
   async getKeysInfo(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: GetKeysInfoDto,
@@ -97,6 +100,7 @@ export class KeysController {
     },
   })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['view'], valueFrom: 'body.keyName' })
   async getKeyInfo(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: GetKeyInfoDto,
@@ -117,6 +121,7 @@ export class KeysController {
     type: DeleteKeysResponse,
   })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['delete'] })
   async deleteKey(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: DeleteKeysDto,
@@ -133,6 +138,7 @@ export class KeysController {
     type: RenameKeyResponse,
   })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['edit'], valueFrom: 'body.keyName' })
   async renameKey(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: RenameKeyDto,
@@ -149,6 +155,7 @@ export class KeysController {
     type: KeyTtlResponse,
   })
   @ApiQueryRedisStringEncoding()
+  @RequirePermissions({ resource: 'browser', actions: ['edit'], valueFrom: 'body.keyName' })
   async updateTtl(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: UpdateKeyTtlDto,

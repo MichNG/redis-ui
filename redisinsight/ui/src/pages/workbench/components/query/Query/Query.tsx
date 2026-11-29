@@ -3,8 +3,13 @@ import { useAppDispatch, useAppSelector } from 'uiSrc/slices/hooks'
 import { monaco as monacoEditor } from 'react-monaco-editor'
 
 import { useTranslation } from 'uiSrc/i18n'
-import { MonacoLanguage } from 'uiSrc/constants'
+import {
+  MonacoLanguage,
+  PermissionAction,
+  PermissionResource,
+} from 'uiSrc/constants'
 import { isVectorSearchEnhancementsEnabledSelector } from 'uiSrc/slices/app/features'
+import { useInstancePermissions } from 'uiSrc/components/hooks/useInstancePermissions'
 import { CodeEditor } from 'uiSrc/components/base/code-editor'
 import {
   stopProcessing,
@@ -52,6 +57,7 @@ const Query = (props: Props) => {
 
   const input = useRef<HTMLDivElement>(null)
   const dispatch = useAppDispatch()
+  const { canOnInstance } = useInstancePermissions()
 
   // Command history
   const { onQuickHistoryAccess, resetHistoryPos, isHistoryScrolled } =
@@ -61,6 +67,13 @@ const Query = (props: Props) => {
     })
 
   function handleSubmit(value?: string) {
+    // The Run button is hidden without `workbench.execute`; guard the keyboard
+    // shortcut / programmatic submit the same way.
+    if (
+      !canOnInstance(PermissionResource.Workbench, PermissionAction.Execute)
+    ) {
+      return
+    }
     resetHistoryPos()
     onSubmit(value)
   }

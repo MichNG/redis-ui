@@ -16,6 +16,8 @@ import { Button, IconButton } from 'uiSrc/components/base/forms/buttons'
 import { FormField } from 'uiSrc/components/base/forms/FormField'
 import { Row } from 'uiSrc/components/base/layout/flex'
 import { DEFAULT_SEARCH_MATCH } from 'uiSrc/constants/api'
+import { PermissionAction, PermissionResource } from 'uiSrc/constants'
+import { useInstancePermissions } from 'uiSrc/components/hooks/useInstancePermissions'
 
 import { sendEventTelemetry, TelemetryEvent } from 'uiSrc/telemetry'
 import { RiTooltip } from 'uiSrc/components'
@@ -31,6 +33,15 @@ const SubscribeForm = (props: SubscribeFormProps) => {
   const { isSubscribed, subscriptions, loading, count } =
     useAppSelector(pubSubSelector)
   const { instanceId = '' } = useParams<{ instanceId: string }>()
+  const { canOnInstance } = useInstancePermissions()
+
+  // Subscribing only consumes messages (a `view` operation), so it stays
+  // available to read-only roles; the control is disabled with a tooltip for
+  // roles that cannot even view Pub/Sub.
+  const canSubscribe = canOnInstance(
+    PermissionResource.PubSub,
+    PermissionAction.View,
+  )
 
   const [channels, setChannels] = useState(() =>
     subscriptions?.length
@@ -75,18 +86,35 @@ const SubscribeForm = (props: SubscribeFormProps) => {
 
       <SubscribeInformation />
 
-      <Button
-        variant={isSubscribed ? 'secondary-ghost' : 'primary'}
-        size="large"
-        icon={isSubscribed ? IndicatorExcludedIcon : UserIcon}
-        data-testid="subscribe-btn"
-        onClick={toggleSubscribe}
-        disabled={loading}
-      >
-        {isSubscribed
-          ? t('pubsub.subscribe.button.unsubscribe')
-          : t('pubsub.subscribe.button.subscribe')}
-      </Button>
+      {canSubscribe ? (
+        <Button
+          variant={isSubscribed ? 'secondary-ghost' : 'primary'}
+          size="large"
+          icon={isSubscribed ? IndicatorExcludedIcon : UserIcon}
+          data-testid="subscribe-btn"
+          onClick={toggleSubscribe}
+          disabled={loading}
+        >
+          {isSubscribed
+            ? t('pubsub.subscribe.button.unsubscribe')
+            : t('pubsub.subscribe.button.subscribe')}
+        </Button>
+      ) : (
+        <RiTooltip
+          content={t('permissions.disabled.tooltip')}
+          anchorClassName="inline-flex"
+        >
+          <Button
+            variant="primary"
+            size="large"
+            icon={UserIcon}
+            data-testid="subscribe-btn"
+            disabled
+          >
+            {t('pubsub.subscribe.button.subscribe')}
+          </Button>
+        </RiTooltip>
+      )}
       <RiTooltip content={!!count ? t('pubsub.subscribe.clearTooltip') : ''}>
         <IconButton
           disabled={!count}

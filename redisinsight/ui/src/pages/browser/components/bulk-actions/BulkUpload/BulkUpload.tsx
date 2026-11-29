@@ -2,8 +2,14 @@ import React, { useState } from 'react'
 import { useAppDispatch, useAppSelector } from 'uiSrc/slices/hooks'
 
 import { Nullable } from 'uiSrc/utils'
-import { BulkActionsStatus, BulkActionsType } from 'uiSrc/constants'
+import {
+  BulkActionsStatus,
+  BulkActionsType,
+  PermissionAction,
+  PermissionResource,
+} from 'uiSrc/constants'
 import { connectedInstanceSelector } from 'uiSrc/slices/instances/instances'
+import { useInstancePermissions } from 'uiSrc/components/hooks/useInstancePermissions'
 import {
   bulkActionsUploadOverviewSelector,
   bulkActionsUploadSelector,
@@ -66,6 +72,11 @@ const BulkUpload = (props: Props) => {
   const isCompleted = status && status === BulkActionsStatus.Completed
 
   const dispatch = useAppDispatch()
+  const { canOnInstance } = useInstancePermissions()
+  const canUpload = canOnInstance(
+    PermissionResource.BulkActions,
+    PermissionAction.Create,
+  )
 
   const onStartAgain = () => {
     dispatch(setBulkUploadStartAgain())
@@ -93,6 +104,9 @@ const BulkUpload = (props: Props) => {
   }
 
   const handleUpload = () => {
+    if (!canUpload) {
+      return
+    }
     if (files) {
       setIsPopoverOpen(false)
 
