@@ -1,7 +1,7 @@
 {
-  "name": "redisinsight",
-  "productName": "Redis Insight",
-  "description": "Redis Insight",
+  "name": "redis-ui",
+  "productName": "redis-ui",
+  "description": "redis-ui - a RedisInsight fork with OIDC authentication and group-based RBAC",
   "license": "SSPL",
   "private": true,
   "scripts": {
@@ -73,7 +73,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/RedisInsight/RedisInsight.git"
+    "url": "git+https://github.com/MichNG/redis-ui.git"
   },
   "author": {
     "name": "Redis Ltd.",
@@ -81,9 +81,10 @@
     "url": "https://redis.com/redis-enterprise/redis-insight"
   },
   "bugs": {
-    "url": "https://github.com/RedisInsight/RedisInsight/issues"
+    "url": "https://github.com/MichNG/redis-ui/issues"
   },
   "keywords": [
+    "redis-ui",
     "redisinsight",
     "redis",
     "electron",
@@ -92,9 +93,12 @@
     "typescript",
     "sass",
     "webpack",
-    "vite"
+    "vite",
+    "rbac",
+    "oidc",
+    "keycloak"
   ],
-  "homepage": "https://github.com/RedisInsight/RedisInsight#readme",
+  "homepage": "https://github.com/MichNG/redis-ui#readme",
   "overrides": {
     "trim": "0.0.3",
     "word-wrap": "1.2.4",

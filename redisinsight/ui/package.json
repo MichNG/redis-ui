@@ -1,9 +1,9 @@
 {
-  "name": "redisinsight",
-  "appName": "Redis Insight",
-  "productName": "RedisInsight",
+  "name": "redis-ui",
+  "appName": "redis-ui",
+  "productName": "redis-ui",
   "version": "2.66.0",
-  "description": "Redis Insight",
+  "description": "redis-ui (fork of RedisInsight)",
   "author": {
     "name": "Redis Ltd.",
     "email": "support@redis.com",

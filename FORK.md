@@ -1,0 +1,106 @@
+# Fork provenance and modifications
+
+**redis-ui** is a fork of **[RedisInsight](https://github.com/redis/redisinsight)** by Redis Ltd.
+
+| | |
+| --- | --- |
+| Upstream repository | <https://github.com/redis/redisinsight> |
+| Upstream branch tracked | `main` |
+| Fork base commit | `8b6567b` — *chore(deps-dev): bump js-yaml from 3.15.1 to 3.15.2 (#6629)* (v3.10.2) |
+| Fork branch | `feat/rbac-oidc-keycloak` |
+| Diff against the base | `git diff --shortstat 8b6567b..HEAD` |
+
+## Licensing
+
+Upstream RedisInsight is released under the **Server Side Public License, version 1 (SSPL v1)**.
+redis-ui is a modified version of that program and is distributed under the **same license**
+(see [`LICENSE`](LICENSE)). The upstream copyright notices are retained in full.
+
+If you make redis-ui available to third parties as a service, SSPL §13 applies exactly as it
+does to upstream: you must make the corresponding source available under the SSPL.
+
+RedisInsight and Redis are trademarks of Redis Ltd. This fork is **not** affiliated with,
+sponsored by, or endorsed by Redis Ltd.; the names are used only to describe the origin of the
+code, as permitted by the license.
+
+## What this fork changes
+
+The fork is deliberately **additive**: with authentication not enabled it behaves like upstream.
+The modifications fall into five groups.
+
+### 1. Authentication — `redisinsight/api/src/modules/auth/oidc/`
+
+OIDC Authorization Code + PKCE against any compliant provider (Keycloak is the reference).
+
+* `oidc.config.ts` — explicit per-endpoint configuration (so split-horizon deployments work),
+  fail-fast validation.
+* `oidc.service.ts`, `jwt.util.ts` — token exchange, JWKS caching, RS256 ID-token verification
+  (`iss`/`aud`/`exp`/`nbf`/`nonce`, ±60 s skew), implemented on Node core modules only —
+  **no new runtime dependency**.
+* `session.store.ts` — opaque, HMAC-signed `HttpOnly` session cookie backed by a server-side
+  session store; tokens never reach the browser.
+* `oidc.controller.ts` — `/api/auth/{config,login,callback,me,logout}`, plus an audit endpoint.
+* `oidc-auth.middleware.ts` — preserves the existing `res.locals.session`
+  `{ userId, accountId, sessionId }` contract that every controller depends on.
+
+### 2. Authorization — `redisinsight/api/src/modules/rbac/`
+
+* `rbac.constants.ts` — resource × action catalogue for Redis (keys, CLI, pub/sub, profiler,
+  slow log, analysis, bulk actions, RDI, fleet management…).
+* `rbac.policy.ts` — loads and **validates** the policy (unknown resources/actions/match modes and
+  uncompilable regexes fail at boot), expands `ALL`.
+* `rbac.evaluate.ts` — the pure decision function (allow-only, union of grants, `containsAll`,
+  scope matching by id/name/glob/regex/tag, and logical-DB index allow-lists).
+* `rbac.service.ts` — configuration, reload, audit ring buffer.
+
+### 3. Enforcement — guards, middleware, route annotations
+
+* `common/guards/auth.guard.ts`, `common/guards/permission.guard.ts`,
+  `common/decorators/{require-permission,public,request-principal}.decorator.ts`.
+* `@RequirePermissions(...)` annotations across `database`, the whole `browser` data plane
+  (string/list/hash/set/zSet/stream/redisearch/reJSON/array/vector-set/keys), `cli`,
+  `workbench`, `pub-sub`, `profiler`, `slow-log`, `database-analysis`, `bulk-actions` and
+  `redis-enterprise`.
+* Visibility filtering for collection endpoints (e.g. `GET /api/databases` returns only the
+  instances the caller may see) — denial and *visibility* are treated as different problems.
+
+### 4. Frontend — permission-aware UI
+
+* `ui/src/slices/auth/` — auth slice, `authService`, bootstrap.
+* `ui/src/components/auth-gate/` — app-level gate that redirects to the IdP whenever a session is
+  required but absent (route-level guards alone were not sufficient).
+* `ui/src/components/hooks/usePermissions.ts`, `useInstancePermissions.ts`,
+  `ui/src/utils/permissions.ts` — a client mirror of the server evaluation, tested against the
+  same fixtures, including `allowedIndexesFor`.
+* 30+ components hide or disable controls the current role cannot use (keys, workbench, pub/sub,
+  profiler, analysis, bulk actions, fleet management).
+
+### 5. Build and test infrastructure
+
+* `Dockerfile` — generate the OpenAPI client explicitly, so a cached dependency layer cannot
+  leave the UI build without `redisinsight/api-client`.
+* `dev-environment/` — a complete Docker stand (Keycloak, Postgres, two Redis Sentinel-TLS
+  clusters, toxiproxy) plus integration, load, chaos and Playwright browser harnesses.
+
+### Rebranding
+
+`package.json` names (`redis-ui`, `redis-ui-api`), the product name, the UI `<title>`, the
+Electron `productName`, the Docker image (`michng/redis-ui`) and this documentation.
+Internal paths, module names and API routes keep their upstream names to keep merges tractable.
+
+## Keeping upstream changes flowing
+
+```bash
+git remote add upstream https://github.com/redis/redisinsight.git   # if not present
+git fetch upstream
+git merge upstream/main          # resolve conflicts in the files listed above
+```
+
+The fork touches a constrained set of files (`git diff 8b6567b..HEAD --name-only`), and RBAC
+lives in two self-contained directories (`modules/rbac`, `modules/auth/oidc`), so upstream merges
+should mostly be mechanical.
+
+## Reporting issues
+
+Please report redis-ui-specific issues (OIDC, RBAC, scoping, permission-aware UI) to this
+repository. Upstream RedisInsight bugs belong at <https://github.com/redis/redisinsight/issues>.

@@ -1,0 +1,6 @@
+# Dev-only browser harness artifacts
+node_modules/
+.playwright-browsers/
+.chromium-profile*/
+.tmp/
+.home/

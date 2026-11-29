@@ -1,0 +1,13 @@
+{
+  "name": "redis-ui-browser-tests",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Browser-level checks for the RedisInsight OIDC/RBAC fork (dev-only, not part of the shipped app).",
+  "type": "module",
+  "scripts": {
+    "test": "node run.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.61.1"
+  }
+}

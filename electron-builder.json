@@ -1,5 +1,5 @@
 {
-  "productName": "Redis Insight",
+  "productName": "redis-ui",
   "appId": "org.RedisLabs.RedisInsight-V2",
   "copyright": "Copyright © 2026 Redis Ltd.",
   "files": ["dist", "node_modules", "package.json"],

@@ -1,0 +1,25 @@
+# RedisInsight RBAC/OIDC stand -- Redis server template (Sentinel-TLS cluster member)
+# __NAME__ / __EXTRA__ are substituted at container start.
+port 0
+tls-port 6379
+
+tls-cert-file /certs/__NAME__.crt
+tls-key-file /certs/__NAME__.key
+tls-ca-cert-file /certs/ca.crt
+tls-auth-clients no
+tls-replication yes
+
+requirepass redispw
+masterauth redispw
+user default on >redispw ~* &* +@all
+
+replica-announce-ip __NAME__
+replica-announce-port 6379
+
+appendonly no
+save ""
+maxmemory 256mb
+maxmemory-policy noeviction
+dir /data
+logfile ""
+__EXTRA__

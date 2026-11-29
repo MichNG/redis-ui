@@ -1,0 +1,246 @@
+# ---------------------------------------------------------------------------
+# RedisInsight RBAC / OIDC / Sentinel-TLS integration stand
+#
+#   keycloak (OIDC IdP, group-based)  ->  redisinsight (RBAC fork)
+#   postgres  (keycloak backing store)
+#   sentinel-alpha  : 1 master + 1 replica + 3 sentinels, full TLS
+#   sentinel-beta   : 1 master + 1 replica + 3 sentinels, full TLS
+#   toxiproxy       : chaos injection in front of the alpha sentinels
+#
+# Host ports: 5540 (RI UI/API) 8180 (Keycloak) 26379-26384 (sentinels)
+#             6390/6391 (cluster masters, debug) 8474 (toxiproxy API)
+#             16379-16381 (toxiproxy fronted sentinels)
+#
+# Redis/sentinel config files are rendered by ./gen-redis-conf.sh.
+# ---------------------------------------------------------------------------
+name: redis-ui
+
+networks:
+  redis-ui-net:
+    driver: bridge
+
+volumes:
+  pg-data:
+  kc-data:
+  ri-data:
+
+x-redis-common: &redis-common
+  image: redis:7
+  networks: [redis-ui-net]
+  volumes:
+    - ./certs:/certs:ro
+    - ./redis/conf:/tmpl:ro
+
+x-sentinel-common: &sentinel-common
+  healthcheck:
+    test: ["CMD-SHELL", "redis-cli --tls --cacert /certs/ca.crt -a redispw --no-auth-warning -p 26379 ping | grep -q PONG"]
+    interval: 5s
+    timeout: 5s
+    retries: 20
+
+services:
+  # ----------------------------------------------------------- Keycloak ----
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: keycloak
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    networks: [redis-ui-net]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.2.5
+    command:
+      - start-dev
+      - --import-realm
+      - --http-port=8080
+      - --https-port=8443
+      - --hostname-strict=false
+      - --health-enabled=true
+      - --metrics-enabled=true
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: keycloak
+      KC_HTTP_ENABLED: "true"
+      KC_HTTPS_ENABLED: "true"
+      KC_HTTPS_CERTIFICATE_FILE: /certs/keycloak.crt
+      KC_HTTPS_CERTIFICATE_KEY_FILE: /certs/keycloak.key
+      KC_LOG_LEVEL: INFO
+      KC_HTTP_MANAGEMENT_PORT: "9000"
+      # Pin the public hostname so the `iss` claim is always the browser-facing
+      # URL, even when the API calls the token endpoint over the internal name.
+      KC_HOSTNAME: http://localhost:8180
+    volumes:
+      - ./keycloak/realm:/opt/keycloak/data/import:ro
+      - ./certs:/certs:ro
+      - kc-data:/opt/keycloak/data
+    networks: [redis-ui-net]
+    ports:
+      - "8180:8080"
+      - "8543:8443"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # ------------------------------------------------ Sentinel cluster ALPHA --
+  redis-a-master:
+    <<: *redis-common
+    hostname: redis-a-master
+    command: ["sh", "-c", "cp /tmpl/redis-a-master.conf /data/redis.conf && exec redis-server /data/redis.conf"]
+    ports: ["6390:6379"]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli --tls --cacert /certs/ca.crt -a redispw --no-auth-warning -p 6379 ping | grep -q PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis-a-replica:
+    <<: *redis-common
+    hostname: redis-a-replica
+    command: ["sh", "-c", "cp /tmpl/redis-a-replica.conf /data/redis.conf && exec redis-server /data/redis.conf"]
+    depends_on:
+      redis-a-master: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli --tls --cacert /certs/ca.crt -a redispw --no-auth-warning -p 6379 ping | grep -q PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis-a-sentinel-1:
+    <<: [*redis-common, *sentinel-common]
+    hostname: redis-a-sentinel-1
+    command: ["sh", "-c", "cp /tmpl/sentinel-a-1.conf /data/sentinel.conf && exec redis-server /data/sentinel.conf --sentinel"]
+    ports: ["26379:26379"]
+    depends_on:
+      redis-a-master: { condition: service_healthy }
+  redis-a-sentinel-2:
+    <<: [*redis-common, *sentinel-common]
+    hostname: redis-a-sentinel-2
+    command: ["sh", "-c", "cp /tmpl/sentinel-a-2.conf /data/sentinel.conf && exec redis-server /data/sentinel.conf --sentinel"]
+    ports: ["26380:26379"]
+    depends_on:
+      redis-a-master: { condition: service_healthy }
+  redis-a-sentinel-3:
+    <<: [*redis-common, *sentinel-common]
+    hostname: redis-a-sentinel-3
+    command: ["sh", "-c", "cp /tmpl/sentinel-a-3.conf /data/sentinel.conf && exec redis-server /data/sentinel.conf --sentinel"]
+    ports: ["26381:26379"]
+    depends_on:
+      redis-a-master: { condition: service_healthy }
+
+  # ------------------------------------------------- Sentinel cluster BETA --
+  redis-b-master:
+    <<: *redis-common
+    hostname: redis-b-master
+    command: ["sh", "-c", "cp /tmpl/redis-b-master.conf /data/redis.conf && exec redis-server /data/redis.conf"]
+    ports: ["6391:6379"]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli --tls --cacert /certs/ca.crt -a redispw --no-auth-warning -p 6379 ping | grep -q PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis-b-replica:
+    <<: *redis-common
+    hostname: redis-b-replica
+    command: ["sh", "-c", "cp /tmpl/redis-b-replica.conf /data/redis.conf && exec redis-server /data/redis.conf"]
+    depends_on:
+      redis-b-master: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli --tls --cacert /certs/ca.crt -a redispw --no-auth-warning -p 6379 ping | grep -q PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis-b-sentinel-1:
+    <<: [*redis-common, *sentinel-common]
+    hostname: redis-b-sentinel-1
+    command: ["sh", "-c", "cp /tmpl/sentinel-b-1.conf /data/sentinel.conf && exec redis-server /data/sentinel.conf --sentinel"]
+    ports: ["26382:26379"]
+    depends_on:
+      redis-b-master: { condition: service_healthy }
+  redis-b-sentinel-2:
+    <<: [*redis-common, *sentinel-common]
+    hostname: redis-b-sentinel-2
+    command: ["sh", "-c", "cp /tmpl/sentinel-b-2.conf /data/sentinel.conf && exec redis-server /data/sentinel.conf --sentinel"]
+    ports: ["26383:26379"]
+    depends_on:
+      redis-b-master: { condition: service_healthy }
+  redis-b-sentinel-3:
+    <<: [*redis-common, *sentinel-common]
+    hostname: redis-b-sentinel-3
+    command: ["sh", "-c", "cp /tmpl/sentinel-b-3.conf /data/sentinel.conf && exec redis-server /data/sentinel.conf --sentinel"]
+    ports: ["26384:26379"]
+    depends_on:
+      redis-b-master: { condition: service_healthy }
+
+  # ---------------------------------------------------------- toxiproxy ----
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.12.0
+    command: ["-host=0.0.0.0", "-config=/config/toxiproxy.json"]
+    volumes:
+      - ./toxiproxy:/config:ro
+    networks: [redis-ui-net]
+    ports:
+      - "8474:8474"
+      - "16379-16381:16379-16381"
+
+  # -------------------------------------------------------- RedisInsight ---
+  redisinsight:
+    image: ${RI_IMAGE:-michng/redis-ui:dev}
+    hostname: redisinsight
+    environment:
+      RI_APP_TYPE: DOCKER_ON_PREMISE
+      RI_SERVE_STATICS: "true"
+      RI_APP_FOLDER_ABSOLUTE_PATH: /data
+      RI_LOG_LEVEL: info
+      # Headless deployments must pre-accept the first-run agreements.
+      # Without this, `settings.agreements.encryption` stays null and every
+      # write fails with UnsupportedEncryptionStrategy (the keytar strategy
+      # cannot initialise on alpine, and no RI_ENCRYPTION_KEY is set here, so
+      # the plain strategy is selected).
+      RI_ACCEPT_TERMS_AND_CONDITIONS: "true"
+      # ---- OIDC / RBAC (fork) ----
+      # Split-horizon: the API talks to Keycloak over the docker network, the
+      # browser is redirected to the published hostname. Both must agree on the
+      # issuer, which KC_HOSTNAME pins to the public URL.
+      RI_AUTH_MODE: ${RI_AUTH_MODE:-oidc}
+      RI_RBAC_ENABLED: ${RI_RBAC_ENABLED:-true}
+      RI_OIDC_ISSUER: http://localhost:8180/realms/redis-ui
+      RI_OIDC_AUTHORIZATION_ENDPOINT: http://localhost:8180/realms/redis-ui/protocol/openid-connect/auth
+      RI_OIDC_TOKEN_ENDPOINT: http://keycloak:8080/realms/redis-ui/protocol/openid-connect/token
+      RI_OIDC_JWKS_URI: http://keycloak:8080/realms/redis-ui/protocol/openid-connect/certs
+      RI_OIDC_END_SESSION_ENDPOINT: http://localhost:8180/realms/redis-ui/protocol/openid-connect/logout
+      RI_OIDC_CLIENT_ID: redisinsight
+      RI_OIDC_CLIENT_SECRET: redisinsight-secret
+      RI_OIDC_REDIRECT_URI: http://localhost:5540/api/auth/callback
+      RI_OIDC_POST_LOGOUT_REDIRECT_URI: http://localhost:5540/
+      RI_OIDC_SCOPES: openid,profile,email
+      RI_OIDC_GROUPS_CLAIM: groups
+      RI_OIDC_TLS_CA_FILE: /certs/ca.crt
+      RI_RBAC_CONFIG_FILE: /config/rbac.json
+      RI_SESSION_SECRET: redis-ui-stand-session-secret-change-me
+      RI_SESSION_TTL_SECONDS: "3600"
+      NODE_EXTRA_CA_CERTS: /certs/ca.crt
+    volumes:
+      - ./ri:/config:ro
+      - ./certs:/certs:ro
+      - ri-data:/data
+    networks: [redis-ui-net]
+    ports:
+      - "5540:5540"
+    depends_on:
+      keycloak: { condition: service_started }
+      redis-a-sentinel-1: { condition: service_started }
+      redis-b-sentinel-1: { condition: service_started }

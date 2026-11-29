@@ -1,110 +1,213 @@
-[![Release](https://img.shields.io/github/v/release/RedisInsight/RedisInsight.svg?sort=semver)](https://github.com/RedisInsight/RedisInsight/releases)
+# redis-ui
 
-# <img src="https://github.com/RedisInsight/RedisInsight/blob/main/resources/icon.png" alt="logo" width="25"/> Redis Insight - Developer GUI for Redis, by Redis.
+**A fork of [RedisInsight](https://github.com/redis/redisinsight) that adds OIDC single sign-on and group-based
+Role-Based Access Control — built for teams that share one Redis UI across many clusters.**
 
-[![Forum](https://img.shields.io/badge/Forum-RedisInsight-red)](https://forum.redis.com/c/redisinsight/65)
-[![Discord](https://img.shields.io/discord/697882427875393627?style=flat-square)](https://discord.gg/QUkjSsk)
+> This project is a fork. It is not affiliated with or endorsed by Redis Ltd.
+> See [FORK.md](FORK.md) for provenance, upstream tracking and licensing.
 
-Redis Insight is a visual tool that provides capabilities to design, develop, and optimize your Redis application.
-Query, analyse and interact with your Redis data. [Download it here](https://redis.io/insight/#insight-form)!
+![redis-ui browser, signed in](dev-environment/tests/browser/screenshots/gating-alice-browser.png)
 
-![Redis Insight Browser screenshot](/.github/screenshots/Redis-Insight-Browser.png)
+---
 
-| Workbench | Analysis | Slow Log | CLI |
-| - | - | - | - |
-| ![Redis Insight Workbench screenshot](/.github/screenshots/Redis-Insight-Workbench.png) | ![Redis Insight Analysis screenshot](/.github/screenshots/Redis-Insight-Analysis.png) | ![Redis Insight SlowLog screenshot](/.github/screenshots/Redis-Insight-SlowLog.png) | ![Redis Insight CLI screenshot](/.github/screenshots/Redis-Insight-CLI.png) |
+## Why this fork exists
 
-Built with love using [Electron](https://www.electronjs.org/), [Monaco Editor](https://microsoft.github.io/monaco-editor/) and NodeJS.
+Upstream RedisInsight is a single-user tool: every request runs as an implicit "one user" and
+there is no notion of *who* is calling or *what they may touch*. A single deployment serving
+several teams — and dozens of Redis Sentinel clusters, often over TLS — cannot express
+"team A administers cluster alpha, team B may only read cluster beta, and neither may touch
+index 5".
 
-## Overview
+redis-ui adds exactly that, without changing how you use RedisInsight day to day:
 
-Redis Insight is an intuitive and efficient GUI for Redis, allowing you to interact with your databases and manage your data—with built-in support for Redis modules.
+| Capability | What you get |
+| --- | --- |
+| **OIDC login** | Authorization Code + PKCE against any OIDC provider (Keycloak is the reference). Server-side sessions, `HttpOnly` cookie, no token in the browser. |
+| **Group-based RBAC** | Roles are bound to identity-provider groups. Nested groups work (`/team/role`), with selectable matching. |
+| **Scope by cluster** | A role applies to specific instances — by id, name, glob, regex or **tag**. |
+| **Scope by logical DB index** | A role may be limited to specific Redis keyspaces, e.g. `[0, 1]`. |
+| **Fine-grained actions** | `view` / `create` / `edit` / `delete` / `execute` / `publish` / … across keys, CLI, pub/sub, profiler, slow log, analysis, bulk actions, RDI and more. |
+| **Permission-aware UI** | Controls you cannot use are hidden or disabled — the UI never invites a 403. |
+| **Fail-closed** | If RBAC is enabled and a principal matches no role, it gets nothing. A broken policy refuses to boot rather than silently allowing everything. |
+| **Sentinel + TLS** | Full Sentinel discovery over TLS with hostname verification left **on**. |
 
-### Redis Insight Highlights:
+Single-user behaviour is the **default** and is unchanged: with `RI_AUTH_MODE` unset, redis-ui
+behaves exactly like upstream RedisInsight.
 
-* Browse, filter, visualise your key-value Redis data structures and see key values in different formats (including JSON, Hex, ASCII, etc.)
-* CRUD support for lists, hashes, strings, sets, sorted sets, and streams
-* CRUD support for [JSON](https://redis.io/json/) data structure
-* CRUD support for vector sets - create and manage vector sets, add elements, and run vector similarity search
-* CRUD support for arrays - create, browse, search, aggregate, edit, and delete array elements
-* Interactive tutorials to learn easily, among other things, how to leverage the native JSON data structure supporting structured querying and full-text search, including vector similarity search for your AI use cases
-* Contextualised recommendations to optimize performance and memory usage. The list of recommendations gets updated as you interact with your database
-* Profiler - analyze every command sent to Redis in real-time
-* SlowLog - analyze slow operations in Redis instances based on the [Slowlog](https://github.com/RedisInsight/RedisInsight/releases#:~:text=results%20of%20the-,Slowlog,-command%20to%20analyze) command
-* Pub/Sub - support for [Redis pub/sub](https://redis.io/docs/latest/develop/interact/pubsub/), enabling subscription to channels and posting messages to channels
-* Bulk actions - Delete the keys in bulk based on the filters set in Browser or Tree view
-* Workbench - advanced command line interface with intelligent command auto-complete, complex data visualizations and support for the raw mode
-* Command auto-complete support for [search and query](https://redis.io/search/) capability, [JSON](https://redis.io/json/) and [time series](https://redis.io/timeseries/) data structures
-* Visualizations of your [search and query](https://redis.io/search/) indexes and results.
-* Vector search - create and manage search indexes and query your indexed data
-* Ability to build [your own data visualization plugins](https://github.com/RedisInsight/Packages)
-* Officially supported for Redis OSS, [Redis Cloud](https://redis.io/cloud/). Works with Microsoft Azure Managed Redis (formerly Azure Cache for Redis)
+---
 
-Check out the [release notes](https://github.com/RedisInsight/RedisInsight/releases).
+## Quick start
 
-## Get started with Redis Insight
+Prerequisites: Docker with Compose v2.
 
-This repository includes the code for Redis Insight. Check out the [blogpost](https://redis.com/blog/introducing-redisinsight-2/) announcing it.
+```bash
+git clone git@github.com:MichNG/redis-ui.git
+cd redis-ui
 
-### Installable
+# 1. build the image
+docker build -t michng/redis-ui:dev .
 
-Redis Insight is available as a free download [redis.io](https://redis.io/insight/#insight-form).
-You can also find it on the Microsoft Store, Apple App Store, Snapcraft, Flathub, and as a [Docker image](https://hub.docker.com/r/redis/redisinsight).
+# 2. bring up a complete demo stack (Keycloak + Postgres + two Sentinel-TLS clusters + the app)
+cd dev-environment/stand
+./gen-certs.sh          # private CA + per-service certificates
+./gen-redis-conf.sh     # render redis/sentinel configs
+docker compose up -d --wait
+```
 
-Additionally, you can use [Redis for VS Code](https://github.com/RedisInsight/Redis-for-VS-Code), our official Visual Studio Code extension.
+Open <http://localhost:5540> and sign in with one of the demo identities:
 
-### Build
+| User | Password | Keycloak group | Role | Effect |
+| --- | --- | --- | --- | --- |
+| `alice` | `alice123` | `/ri-admin` | `platform-admin` | everything |
+| `bob` | `bob123` | `/ri-viewer` | `viewer` | read/connect only |
+| `carol` | `carol123` | `/ri-operator` | `operator` | operate the data plane, cannot add/remove clusters |
+| `dave` | `dave123` | `/sentinel-alpha/ri-alpha-admin`, `/ri-beta-readonly` | `alpha-admin` + `beta-readonly` | full control of **alpha**, read-only on **beta**, limited to indexes `[0,1]` on beta |
+| `erin` | `erin123` | *(none)* | *(none)* | nothing — fail-closed |
 
-Alternatively you can also build from source. See our wiki for instructions.
+`dave` is the interesting one: his access is scoped *per cluster* (and per index), which is the
+whole point of the fork.
 
-* [How to build](https://github.com/RedisInsight/RedisInsight/wiki/How-to-build-and-contribute)
+See [`dev-environment/`](dev-environment/) for the stand, the test harnesses and the gotchas
+(the Keycloak realm lives in Postgres; containers copy their config at start, so use
+`--force-recreate`).
 
-## How to debug
+---
 
-If you have any issues occurring in Redis Insight, you can follow the steps below to get more information about the errors and find their root cause.
+## Configuration
 
-* [How to debug](https://github.com/RedisInsight/RedisInsight/wiki/How-to-debug)
+All settings are environment variables; see
+[`internal-design-notes/architecture/00-ARCHITECTURE.md`](internal-design-notes/architecture/00-ARCHITECTURE.md)
+for the full rationale.
 
-## Redis Insight API (only for Docker)
+### Authentication
 
-If you are running Redis Insight from [Docker](https://hub.docker.com/r/redis/redisinsight), you can access the API from `http://localhost:5540/api/docs`.
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `RI_AUTH_MODE` | `single-user` | `single-user` (upstream behaviour) or `oidc` |
+| `RI_OIDC_ISSUER` | — | expected `iss` claim (the URL users see) |
+| `RI_OIDC_AUTHORIZATION_ENDPOINT` | — | browser-facing authorize URL |
+| `RI_OIDC_TOKEN_ENDPOINT` | — | token endpoint (may be an internal hostname) |
+| `RI_OIDC_JWKS_URI` | — | JWKS endpoint |
+| `RI_OIDC_END_SESSION_ENDPOINT` | — | RP-initiated logout |
+| `RI_OIDC_CLIENT_ID` / `RI_OIDC_CLIENT_SECRET` | — | confidential client |
+| `RI_OIDC_REDIRECT_URI` | — | must be registered at the provider |
+| `RI_OIDC_SCOPES` | `openid,profile,email` | requested scopes |
+| `RI_OIDC_GROUPS_CLAIM` | `groups` | claim carrying group membership |
+| `RI_SESSION_SECRET` | — | **required** when `RI_AUTH_MODE=oidc`; signs the session cookie |
+| `RI_SESSION_TTL_SECONDS` | `3600` | idle session lifetime |
 
-The Docker image has no built-in authentication. See [Securing the Docker image](docs/docker-security.md) before you expose the port.
+> **Split-horizon deployments.** The API may reach the provider on an internal hostname while
+> users are redirected to a public one. The endpoints above are configured individually for
+> exactly that reason; pin the provider's public hostname so `iss` stays stable.
 
-## Azure Managed Redis (formerly Azure Cache for Redis)
+### Authorization
 
-Redis Insight supports Azure Managed Redis and Azure Cache for Redis with Microsoft Entra ID authentication. If your organization requires admin consent for third-party applications, see our setup guide.
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `RI_RBAC_ENABLED` | `false` | master switch |
+| `RI_RBAC_CONFIG_FILE` | — | path to a policy file (wins over the inline form) |
+| `RI_RBAC_CONFIG` | — | policy as inline JSON |
 
-* [Azure Setup Guide](docs/azure-setup.md)
-* [Azure Docker Setup](docs/azure-docker-setup.md) - Configuration for Docker, custom ports, and reverse proxies
+### Policy shape
 
-## Feedback
+```jsonc
+{
+  "enabled": true,
+  "groupClaim": "groups",
+  "groupNormalization": { "stripLeadingSlash": true, "lowercase": false },
+  "failClosed": true,
+  "roles": [
+    {
+      "name": "alpha-admin",
+      "scope": {
+        "databases": ["sentinel-alpha"],   // "*" | id | name | "prod-*" | "re:<regex>"
+        "tags": ["env:production"],        // match by tag when the fleet is large
+        "indexes": [0, 1]                  // optional logical-DB allow-list
+      },
+      "subjects": [
+        { "provider": "oidc", "type": "group",
+          "value": "/sentinel-alpha/ri-alpha-admin", "match": "path" }
+      ],
+      "permissions": [
+        { "resource": "database", "actions": ["view", "connect"] },
+        { "resource": "browser",  "value": ".*", "actions": ["view", "edit"] },
+        { "resource": "workbench", "value": ".*", "actions": ["view", "execute"] }
+      ]
+    }
+  ]
+}
+```
 
-* Request a new [feature](https://github.com/RedisInsight/RedisInsight/issues/new?assignees=\&labels=\&template=feature_request.md\&title=%5BFeature+Request%5D%3A)
-* Upvote [popular feature requests](https://github.com/RedisInsight/RedisInsight/issues?q=is%3Aopen+is%3Aissue+label%3Afeature+sort%3Areactions-%2B1-desc)
-* File a [bug](https://github.com/RedisInsight/RedisInsight/issues/new?assignees=\&labels=\&template=bug_report.md\&title=%5BBug%5D%3A)
+* **Actions**: `ALL` expands to every action of the resource at load time.
+* **`value`** is a *full-match* regular expression over the thing being acted on (a key name, a
+  channel, a command). Omit it to mean "any".
+* **Subjects** `match` is one of `exact` (default), `path`, `leaf`, `glob`, `regex` — because
+  providers differ on whether they emit `ri-admin` or `/team/ri-admin`.
+* **Evaluation** is allow-only and unions every matching role; a request is allowed when the
+  union contains **all** required actions. There are no deny rules by design.
 
-## Redis Insight Plugins
+Ready-to-adapt policies: [`examples/rbac/`](examples/rbac/).
 
-With Redis Insight you can now also extend the core functionality by building your own data visualizations. See our wiki for more information.
+---
 
-* [Plugin Documentation](https://github.com/RedisInsight/RedisInsight/wiki/Plugin-Documentation)
+## Examples
 
-## Contributing
+| Example | What it shows |
+| --- | --- |
+| [`examples/rbac/`](examples/rbac/) | seven policies: admin, viewer, operator, per-cluster, per-index, tag-scoped, combined |
+| [`examples/keycloak/`](examples/keycloak/) | a working Keycloak realm + how groups map to roles (including nested groups) |
+| [`examples/compose/`](examples/compose/) | a minimal deployment: redis-ui + Keycloak + Postgres + a Redis instance |
 
-If you would like to contribute to the code base or fix and issue, please consult the wiki.
+---
 
-* [How to build and contribute](https://github.com/RedisInsight/RedisInsight/wiki/How-to-build-and-contribute)
+## Documentation
 
-## API documentation
+Everything is in [`internal-design-notes/`](internal-design-notes/):
 
-If you're using a Docker image of Redis Insight, open this URL to view the list of APIs:
-http://localhost:5530/api/docs
+| Document | Contents |
+| --- | --- |
+| [Reverse engineering](internal-design-notes/analysis/01-kafka-ui-rbac-oidc-reverse-engineering.md) | the RBAC/OIDC model this fork is based on (provectus/kafka-ui), file by file |
+| [Target recon](internal-design-notes/analysis/02-redisinsight-backend-recon.md) | RedisInsight backend integration points |
+| [Architecture](internal-design-notes/architecture/00-ARCHITECTURE.md) | identity, authorization, scoping, enforcement, failure modes, trade-offs |
+| [Implementation plan](internal-design-notes/plan/00-IMPLEMENTATION-PLAN.md) | phased, file-by-file plan |
+| [Engineering reports](internal-design-notes/reports/00-SUMMARY.md) | integration / load / chaos / browser results, and the findings register |
 
-## Telemetry
+---
 
-Redis Insight includes an opt-in telemetry system, that is leveraged to help improve the developer experience (DX) within the app. We value your privacy, so stay assured, that all the data collected is anonymised.
+## Testing
 
-## License
+| Suite | Command | Scope |
+| --- | --- | --- |
+| RBAC engine (unit) | `npm run test:api --prefix redisinsight/api -- src/modules/rbac` | policy compilation and evaluation |
+| Integration | `node dev-environment/tests/integration/run.mjs` | real OIDC logins, RBAC matrix, Sentinel-TLS |
+| Data-plane matrix | `node dev-environment/tests/integration/permissions.mjs` | every role × allow/deny, incl. index scope |
+| Load | `node dev-environment/tests/load/run.mjs mixed` | throughput and latency |
+| Chaos | `node dev-environment/tests/chaos/run.mjs all` | IdP outage, Sentinel failover, latency |
+| Browser | `node dev-environment/tests/browser/run.mjs` (Playwright) | sign-out, auth gate, permission-aware UI |
 
-Redis Insight is licensed under [SSPL](/LICENSE) license.
+The browser suite exists because two of the defects found during development were invisible to
+jsdom — see [report 06](internal-design-notes/reports/06-enforcement-and-ui-gating.md).
+
+---
+
+## Security notes
+
+* Tokens never reach the browser: the ID token is verified once at login and the session lives
+  server-side behind a signed `HttpOnly` cookie.
+* `RI_SESSION_SECRET` is mandatory in OIDC mode; the process refuses to start without it.
+* An invalid policy stops the process — a security control must not fail open.
+* Denials are logged with the user, resource, required action and the actions actually granted,
+  and the last 200 are exposed to holders of `audit.view`.
+* The session store is in-process by design (no schema migration). **Move it to a shared store
+  before running more than one replica.**
+
+---
+
+## License and attribution
+
+redis-ui is distributed under the **Server Side Public License (SSPL) v1**, the same license as
+upstream RedisInsight. See [LICENSE](LICENSE) and [FORK.md](FORK.md).
+
+Upstream: <https://github.com/redis/redisinsight> — forked at `8b6567b` (v3.10.2).
+All upstream copyright notices are retained. Files changed by this fork are listed in
+[FORK.md](FORK.md).

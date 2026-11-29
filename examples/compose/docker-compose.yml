@@ -1,0 +1,90 @@
+# Minimal redis-ui deployment: redis-ui + Keycloak + Postgres + Redis.
+#
+#   docker compose -f examples/compose/docker-compose.yml up -d
+#   open http://localhost:5540  and sign in as alice / alice123
+#
+# This mirrors the reference stand but is trimmed to one plaintext Redis. The full
+# two-cluster Sentinel-over-TLS environment lives in dev-environment/stand/.
+
+name: redis-ui-example
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: ${KC_DB_PASSWORD:-keycloak}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.2.5
+    command: ["start-dev", "--import-realm", "--http-port=8080"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD:-admin}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KC_DB_PASSWORD:-keycloak}
+      # Pin the public hostname so the `iss` claim is stable while the API calls
+      # the token endpoint over the internal service name.
+      KC_HOSTNAME: http://localhost:8180
+    volumes:
+      - ../keycloak/redis-ui-realm.json:/opt/keycloak/data/import/redis-ui-realm.json:ro
+    ports:
+      - "8180:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  redis:
+    image: redis:7
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:-redispw}"]
+    ports:
+      - "6379:6379"
+
+  redis-ui:
+    image: ${RI_IMAGE:-michng/redis-ui:dev}
+    environment:
+      RI_APP_TYPE: DOCKER_ON_PREMISE
+      RI_SERVE_STATICS: "true"
+      RI_APP_FOLDER_ABSOLUTE_PATH: /data
+      # Headless deployments must pre-accept the first-run agreements, otherwise
+      # every write fails with UnsupportedEncryptionStrategy.
+      RI_ACCEPT_TERMS_AND_CONDITIONS: "true"
+
+      RI_AUTH_MODE: oidc
+      # Public issuer (what users see) vs internal endpoints (what the API calls).
+      RI_OIDC_ISSUER: http://localhost:8180/realms/redis-ui
+      RI_OIDC_AUTHORIZATION_ENDPOINT: http://localhost:8180/realms/redis-ui/protocol/openid-connect/auth
+      RI_OIDC_TOKEN_ENDPOINT: http://keycloak:8080/realms/redis-ui/protocol/openid-connect/token
+      RI_OIDC_JWKS_URI: http://keycloak:8080/realms/redis-ui/protocol/openid-connect/certs
+      RI_OIDC_END_SESSION_ENDPOINT: http://localhost:8180/realms/redis-ui/protocol/openid-connect/logout
+      RI_OIDC_CLIENT_ID: redisinsight
+      RI_OIDC_CLIENT_SECRET: ${RI_OIDC_CLIENT_SECRET:-redisinsight-secret}
+      RI_OIDC_REDIRECT_URI: http://localhost:5540/api/auth/callback
+      RI_OIDC_POST_LOGOUT_REDIRECT_URI: http://localhost:5540/
+      RI_OIDC_GROUPS_CLAIM: groups
+      RI_SESSION_SECRET: ${RI_SESSION_SECRET:-change-me-in-production}
+
+      RI_RBAC_ENABLED: "true"
+      RI_RBAC_CONFIG_FILE: /config/rbac.json
+    volumes:
+      - ../rbac/07-combined-multi-team.json:/config/rbac.json:ro
+      - ri-data:/data
+    ports:
+      - "5540:5540"
+    depends_on:
+      keycloak:
+        condition: service_started
+
+volumes:
+  pg-data:
+  ri-data:

@@ -1,0 +1,47 @@
+{
+  "enabled": true,
+  "groupClaim": "groups",
+  "groupNormalization": { "stripLeadingSlash": true },
+  "failClosed": true,
+  "roles": [
+    {
+      "name": "alpha-admin",
+      "scope": { "databases": ["sentinel-alpha"] },
+      "subjects": [
+        {
+          "provider": "oidc",
+          "type": "group",
+          "value": "/sentinel-alpha/ri-alpha-admin",
+          "match": "path"
+        }
+      ],
+      "permissions": [
+        { "resource": "database", "actions": ["ALL"] },
+        { "resource": "browser", "value": ".*", "actions": ["ALL"] },
+        { "resource": "workbench", "value": ".*", "actions": ["ALL"] },
+        { "resource": "slowlog", "actions": ["ALL"] },
+        { "resource": "cluster_monitor", "actions": ["view"] },
+        { "resource": "analysis", "actions": ["view", "create", "delete"] }
+      ]
+    },
+    {
+      "name": "beta-readonly",
+      "scope": { "databases": ["sentinel-beta"] },
+      "subjects": [
+        {
+          "provider": "oidc",
+          "type": "group",
+          "value": "/ri-beta-readonly",
+          "match": "exact"
+        }
+      ],
+      "permissions": [
+        { "resource": "database", "actions": ["view", "connect", "test"] },
+        { "resource": "browser", "value": ".*", "actions": ["view"] },
+        { "resource": "slowlog", "actions": ["view"] },
+        { "resource": "cluster_monitor", "actions": ["view"] },
+        { "resource": "analysis", "actions": ["view"] }
+      ]
+    }
+  ]
+}

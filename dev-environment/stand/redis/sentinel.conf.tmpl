@@ -1,0 +1,32 @@
+# RedisInsight RBAC/OIDC stand -- Sentinel template
+# __NAME__ / __GROUP__ / __MASTER_HOST__ / __QUORUM__ / __TLS_PORT__ are
+# substituted by stand/gen-redis-conf.sh at generation time.
+port 0
+tls-port __TLS_PORT__
+
+tls-cert-file /certs/__NAME__.crt
+tls-key-file /certs/__NAME__.key
+tls-ca-cert-file /certs/ca.crt
+tls-auth-clients no
+# Sentinel reaches the monitored masters/replicas over TLS as well; without
+# this it would talk plaintext to a TLS-only port and mark them s_down.
+tls-replication yes
+
+# Sentinel protects its own control channel too (RedisInsight passes this as
+# sentinelPassword, i.e. it reuses the database password for the sentinels).
+requirepass redispw
+
+# Announcing hostnames (instead of raw container IPs) is what makes the master
+# address returned by SENTINEL get-master-addr-by-name match the certificate
+# SANs, so RedisInsight can keep TLS hostname verification ON.
+sentinel resolve-hostnames yes
+sentinel announce-hostnames yes
+
+sentinel monitor __GROUP__ __MASTER_HOST__ 6379 __QUORUM__
+sentinel auth-pass __GROUP__ redispw
+sentinel down-after-milliseconds __GROUP__ 3000
+sentinel failover-timeout __GROUP__ 15000
+sentinel parallel-syncs __GROUP__ 1
+
+dir /data
+logfile ""

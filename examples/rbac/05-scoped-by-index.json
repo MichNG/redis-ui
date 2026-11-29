@@ -1,0 +1,37 @@
+{
+  "enabled": true,
+  "groupClaim": "groups",
+  "groupNormalization": { "stripLeadingSlash": true },
+  "failClosed": true,
+  "roles": [
+    {
+      "name": "cache-team",
+      "scope": {
+        "databases": ["sentinel-alpha", "sentinel-beta"],
+        "indexes": [0, 1]
+      },
+      "subjects": [
+        { "provider": "oidc", "type": "group", "value": "/ri-cache-team", "match": "exact" }
+      ],
+      "permissions": [
+        { "resource": "database", "actions": ["view", "connect", "test"] },
+        { "resource": "browser", "value": ".*", "actions": ["ALL"] },
+        { "resource": "workbench", "value": ".*", "actions": ["view", "execute"] }
+      ]
+    },
+    {
+      "name": "session-team",
+      "scope": {
+        "databases": ["sentinel-alpha", "sentinel-beta"],
+        "indexes": [2, 3]
+      },
+      "subjects": [
+        { "provider": "oidc", "type": "group", "value": "/ri-session-team", "match": "exact" }
+      ],
+      "permissions": [
+        { "resource": "database", "actions": ["view", "connect", "test"] },
+        { "resource": "browser", "value": ".*", "actions": ["ALL"] }
+      ]
+    }
+  ]
+}

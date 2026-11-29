@@ -1,0 +1,23 @@
+{
+  "enabled": true,
+  "groupClaim": "groups",
+  "groupNormalization": { "stripLeadingSlash": true },
+  "failClosed": true,
+  "roles": [
+    {
+      "name": "production-oncall",
+      "scope": { "tags": ["env:production", "tier:cache"] },
+      "subjects": [
+        { "provider": "oidc", "type": "group", "value": "/ri-oncall-prod", "match": "exact" }
+      ],
+      "permissions": [
+        { "resource": "database", "actions": ["view", "connect", "test"] },
+        { "resource": "browser", "value": ".*", "actions": ["ALL"] },
+        { "resource": "workbench", "value": ".*", "actions": ["view", "execute"] },
+        { "resource": "slowlog", "actions": ["view"] },
+        { "resource": "profiler", "actions": ["ALL"] },
+        { "resource": "cluster_monitor", "actions": ["view"] }
+      ]
+    }
+  ]
+}

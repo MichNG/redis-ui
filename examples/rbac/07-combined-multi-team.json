@@ -1,0 +1,101 @@
+{
+  "enabled": true,
+  "groupClaim": "groups",
+  "groupNormalization": { "stripLeadingSlash": true, "lowercase": false },
+  "failClosed": true,
+  "roles": [
+    {
+      "name": "platform-admin",
+      "scope": { "databases": ["*"] },
+      "subjects": [
+        { "provider": "oidc", "type": "group", "value": "/ri-admin", "match": "exact" }
+      ],
+      "permissions": [
+        { "resource": "app_config", "actions": ["ALL"] },
+        { "resource": "database", "actions": ["ALL"] },
+        { "resource": "sentinel", "actions": ["ALL"] },
+        { "resource": "certificate", "actions": ["ALL"] },
+        { "resource": "browser", "value": ".*", "actions": ["ALL"] },
+        { "resource": "workbench", "value": ".*", "actions": ["ALL"] },
+        { "resource": "pubsub", "value": ".*", "actions": ["ALL"] },
+        { "resource": "profiler", "actions": ["ALL"] },
+        { "resource": "slowlog", "actions": ["ALL"] },
+        { "resource": "analysis", "actions": ["ALL"] },
+        { "resource": "cluster_monitor", "actions": ["ALL"] },
+        { "resource": "bulk_actions", "value": ".*", "actions": ["ALL"] },
+        { "resource": "rdi", "actions": ["ALL"] },
+        { "resource": "redis_enterprise", "actions": ["ALL"] },
+        { "resource": "tag", "actions": ["ALL"] },
+        { "resource": "notification", "actions": ["ALL"] },
+        { "resource": "audit", "actions": ["view"] }
+      ]
+    },
+    {
+      "name": "viewer",
+      "scope": { "databases": ["*"] },
+      "subjects": [
+        { "provider": "oidc", "type": "group", "value": "/ri-viewer", "match": "exact" }
+      ],
+      "permissions": [
+        { "resource": "database", "actions": ["view", "connect", "test"] },
+        { "resource": "browser", "value": ".*", "actions": ["view"] },
+        { "resource": "workbench", "value": ".*", "actions": ["view"] },
+        { "resource": "pubsub", "value": ".*", "actions": ["view"] },
+        { "resource": "profiler", "actions": ["view"] },
+        { "resource": "slowlog", "actions": ["view"] },
+        { "resource": "analysis", "actions": ["view"] },
+        { "resource": "cluster_monitor", "actions": ["view"] },
+        { "resource": "bulk_actions", "value": ".*", "actions": ["view"] },
+        { "resource": "tag", "actions": ["view"] },
+        { "resource": "notification", "actions": ["view"] }
+      ]
+    },
+    {
+      "name": "alpha-admin",
+      "scope": { "databases": ["sentinel-alpha"] },
+      "subjects": [
+        {
+          "provider": "oidc",
+          "type": "group",
+          "value": "/sentinel-alpha/ri-alpha-admin",
+          "match": "path"
+        }
+      ],
+      "permissions": [
+        { "resource": "database", "actions": ["ALL"] },
+        { "resource": "browser", "value": ".*", "actions": ["ALL"] },
+        { "resource": "workbench", "value": ".*", "actions": ["ALL"] },
+        { "resource": "slowlog", "actions": ["ALL"] },
+        { "resource": "cluster_monitor", "actions": ["view"] },
+        { "resource": "analysis", "actions": ["view", "create", "delete"] }
+      ]
+    },
+    {
+      "name": "beta-readonly",
+      "scope": { "databases": ["sentinel-beta"], "indexes": [0, 1] },
+      "subjects": [
+        { "provider": "oidc", "type": "group", "value": "/ri-beta-readonly", "match": "exact" }
+      ],
+      "permissions": [
+        { "resource": "database", "actions": ["view", "connect", "test"] },
+        { "resource": "browser", "value": ".*", "actions": ["view"] },
+        { "resource": "slowlog", "actions": ["view"] },
+        { "resource": "cluster_monitor", "actions": ["view"] },
+        { "resource": "analysis", "actions": ["view"] }
+      ]
+    },
+    {
+      "name": "production-oncall",
+      "scope": { "tags": ["env:production"] },
+      "subjects": [
+        { "provider": "oidc", "type": "group", "value": "*/ri-oncall", "match": "glob" }
+      ],
+      "permissions": [
+        { "resource": "database", "actions": ["view", "connect", "test"] },
+        { "resource": "browser", "value": ".*", "actions": ["ALL"] },
+        { "resource": "profiler", "actions": ["ALL"] },
+        { "resource": "slowlog", "actions": ["view"] }
+      ]
+    }
+  ]
+}
