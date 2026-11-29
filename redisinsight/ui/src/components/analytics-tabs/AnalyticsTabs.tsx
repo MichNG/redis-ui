@@ -2,13 +2,16 @@ import React, { useEffect, useMemo } from 'react'
 import { useAppDispatch, useAppSelector } from 'uiSrc/slices/hooks'
 import { useParams, useHistory } from 'react-router-dom'
 
-import { Pages } from 'uiSrc/constants'
+import { Pages, PermissionResource, PermissionAction } from 'uiSrc/constants'
 import { AnalyticsViewTab } from 'uiSrc/slices/interfaces/analytics'
 import {
   analyticsSettingsSelector,
   setAnalyticsViewTab,
 } from 'uiSrc/slices/analytics/settings'
-import { ConnectionType } from 'uiSrc/slices/interfaces'
+import { ConnectionType, PermissionTarget } from 'uiSrc/slices/interfaces'
+import { connectedInstanceSelector } from 'uiSrc/slices/instances/instances'
+import { usePermissions } from 'uiSrc/components/hooks/usePermissions'
+import { tagScopeValues } from 'uiSrc/utils/permissions'
 
 import {
   appFeatureOnboardingSelector,
@@ -32,6 +35,17 @@ const AnalyticsTabs = () => {
   const { instanceId } = useParams<{ instanceId: string }>()
 
   const dispatch = useAppDispatch()
+  const { can } = usePermissions()
+  const connectedInstance = useAppSelector(connectedInstanceSelector)
+
+  const permissionTarget: PermissionTarget = useMemo(
+    () => ({
+      databaseId: connectedInstance?.id ?? instanceId,
+      databaseName: connectedInstance?.name,
+      tags: tagScopeValues(connectedInstance?.tags),
+    }),
+    [connectedInstance, instanceId],
+  )
 
   useEffect(() => {
     if (
@@ -43,8 +57,12 @@ const AnalyticsTabs = () => {
   }, [])
 
   const tabs: TabInfo[] = useMemo(() => {
-    const visibleTabs: TabInfo[] = [
-      {
+    const visibleTabs: TabInfo[] = []
+
+    if (
+      can(PermissionResource.Analysis, PermissionAction.View, permissionTarget)
+    ) {
+      visibleTabs.push({
         value: AnalyticsViewTab.DatabaseAnalysis,
         content: null,
         label: renderOnboardingTourWithChild(
@@ -56,8 +74,13 @@ const AnalyticsTabs = () => {
           viewTab === AnalyticsViewTab.DatabaseAnalysis,
           AnalyticsViewTab.DatabaseAnalysis,
         ),
-      },
-      {
+      })
+    }
+
+    if (
+      can(PermissionResource.Slowlog, PermissionAction.View, permissionTarget)
+    ) {
+      visibleTabs.push({
         value: AnalyticsViewTab.SlowLog,
         content: null,
         label: renderOnboardingTourWithChild(
@@ -69,10 +92,17 @@ const AnalyticsTabs = () => {
           viewTab === AnalyticsViewTab.SlowLog,
           AnalyticsViewTab.SlowLog,
         ),
-      },
-    ]
+      })
+    }
 
-    if (connectionType === ConnectionType.Cluster) {
+    if (
+      connectionType === ConnectionType.Cluster &&
+      can(
+        PermissionResource.ClusterMonitor,
+        PermissionAction.View,
+        permissionTarget,
+      )
+    ) {
       visibleTabs.unshift({
         value: AnalyticsViewTab.ClusterDetails,
         content: null,
@@ -89,7 +119,7 @@ const AnalyticsTabs = () => {
     }
 
     return visibleTabs
-  }, [t, viewTab, connectionType])
+  }, [t, viewTab, connectionType, can, permissionTarget])
 
   const handleTabChange = (id: string) => {
     if (viewTab === id) return

@@ -1,4 +1,5 @@
 export * from './instances'
+export * from './auth'
 export * from './vectorSet'
 export * from './array'
 export * from './hash'

@@ -7,11 +7,17 @@ import { isNumber } from 'lodash'
 import { sessionStorageService } from 'uiSrc/services'
 import { BrowserStorageItem, CustomErrorCodes } from 'uiSrc/constants'
 import ApiEndpoints, {
+  buildAuthLoginUrl,
   CLOUD_AUTH_API_ENDPOINTS,
   CustomHeaders,
 } from 'uiSrc/constants/api'
 import { store } from 'uiSrc/slices/store'
 import { logoutUserAction } from 'uiSrc/slices/oauth/cloud'
+import { setAuthInitialState } from 'uiSrc/slices/auth/auth'
+import {
+  addErrorNotification,
+  IAddInstanceErrorPayload,
+} from 'uiSrc/slices/app/notifications'
 import { setConnectivityError } from 'uiSrc/slices/app/connectivity'
 import { getConfig } from 'uiSrc/config'
 import ApiErrors from 'uiSrc/constants/apiErrors'
@@ -98,6 +104,36 @@ export const hostedAuthInterceptor = (error: AxiosError) => {
   return Promise.reject(error)
 }
 
+/**
+ * OIDC session handling.
+ *
+ * - 401 means the session is gone: clear the auth state and send the browser to
+ *   the IdP login endpoint (a full page load so the IdP cookies are applied).
+ * - 403 means the session is fine but the caller lacks the permission: do NOT
+ *   redirect, surface an error toast instead.
+ *
+ * The redirect only happens in OIDC mode, so `single-user` builds are
+ * unaffected.
+ */
+export const authErrorsInterceptor = (error: AxiosError) => {
+  const { response } = error
+  const status = response?.status
+
+  if (status === 401) {
+    const { authEnabled } = store.getState().auth
+    if (authEnabled) {
+      store?.dispatch<any>(setAuthInitialState())
+      window.location.href = buildAuthLoginUrl()
+    }
+  } else if (status === 403) {
+    store?.dispatch<any>(
+      addErrorNotification(error as IAddInstanceErrorPayload),
+    )
+  }
+
+  return Promise.reject(error)
+}
+
 export const isConnectivityError = (
   status?: number,
   data?: { code?: string; error?: string },
@@ -168,5 +204,7 @@ mutableAxiosInstance.interceptors.response.use(
   undefined,
   connectivityErrorsInterceptor,
 )
+
+mutableAxiosInstance.interceptors.response.use(undefined, authErrorsInterceptor)
 
 export default mutableAxiosInstance

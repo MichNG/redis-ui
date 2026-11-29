@@ -33,6 +33,13 @@ import { ExportDatabasesDto } from 'src/modules/database/dto/export.databases.dt
 import { ExportDatabase } from 'src/modules/database/models/export-database';
 import { DatabaseResponse } from 'src/modules/database/dto/database.response';
 import { classToClass } from 'src/utils';
+import {
+  RequirePermissions,
+} from 'src/common/decorators/require-permission.decorator';
+import { RequestPrincipal } from 'src/common/decorators/request-principal.decorator';
+import { RbacService } from 'src/modules/rbac/rbac.service';
+import { tagScopeValues } from 'src/modules/rbac/rbac.evaluate';
+import { Principal } from 'src/modules/rbac/models/rbac.models';
 
 @ApiTags('Database')
 @Controller('databases')
@@ -40,9 +47,11 @@ export class DatabaseController {
   constructor(
     private service: DatabaseService,
     private connectionService: DatabaseConnectionService,
+    private rbacService: RbacService,
   ) {}
 
   @UseInterceptors(ClassSerializerInterceptor)
+  @RequirePermissions({ resource: 'database', actions: ['view'], ignoreScope: true })
   @Get('')
   @ApiEndpoint({
     statusCode: 200,
@@ -57,11 +66,23 @@ export class DatabaseController {
   })
   async list(
     @RequestSessionMetadata() sessionMetadata: SessionMetadata,
+    @RequestPrincipal() principal?: Principal,
   ): Promise<Database[]> {
-    return this.service.list(sessionMetadata);
+    const databases = await this.service.list(sessionMetadata);
+
+    // Visibility filtering, not just denial: a caller who may not see an
+    // instance must not learn of its existence from the list endpoint.
+    return databases.filter((database) =>
+      this.rbacService.can(principal, 'database', 'view', {
+        databaseId: database.id,
+        databaseName: database.name,
+        tags: tagScopeValues(database.tags),
+      }),
+    );
   }
 
   @UseInterceptors(ClassSerializerInterceptor)
+  @RequirePermissions({ resource: 'database', actions: ['view'] })
   @Get('/:id')
   @ApiEndpoint({
     statusCode: 200,
@@ -85,6 +106,7 @@ export class DatabaseController {
   }
 
   @UseInterceptors(ClassSerializerInterceptor)
+  @RequirePermissions({ resource: 'database', actions: ['create'] })
   @Post('')
   @ApiEndpoint({
     description: 'Add database instance',
@@ -118,6 +140,7 @@ export class DatabaseController {
 
   @UseInterceptors(ClassSerializerInterceptor)
   @UseInterceptors(new TimeoutInterceptor(ERROR_MESSAGES.CONNECTION_TIMEOUT))
+  @RequirePermissions({ resource: 'database', actions: ['edit'] })
   @Patch(':id')
   @ApiEndpoint({
     description: 'Update database instance by id',
@@ -151,6 +174,7 @@ export class DatabaseController {
 
   @UseInterceptors(ClassSerializerInterceptor)
   @UseInterceptors(new TimeoutInterceptor(ERROR_MESSAGES.CONNECTION_TIMEOUT))
+  @RequirePermissions({ resource: 'database', actions: ['create'] })
   @Post('clone/:id')
   @ApiEndpoint({
     description: 'Update database instance by id',
@@ -183,6 +207,7 @@ export class DatabaseController {
   }
 
   @UseInterceptors(ClassSerializerInterceptor)
+  @RequirePermissions({ resource: 'database', actions: ['test'] })
   @Post('/test')
   @ApiEndpoint({
     description: 'Test connection',
@@ -208,6 +233,7 @@ export class DatabaseController {
   }
 
   @UseInterceptors(ClassSerializerInterceptor)
+  @RequirePermissions({ resource: 'database', actions: ['test'] })
   @Post('/test/:id')
   @ApiEndpoint({
     description: 'Test connection',
@@ -233,6 +259,7 @@ export class DatabaseController {
     return this.service.testConnection(sessionMetadata, dto, id);
   }
 
+  @RequirePermissions({ resource: 'database', actions: ['delete'] })
   @Delete('/:id')
   @ApiEndpoint({
     statusCode: 200,
@@ -247,6 +274,7 @@ export class DatabaseController {
     await this.service.delete(sessionMetadata, id);
   }
 
+  @RequirePermissions({ resource: 'database', actions: ['delete'] })
   @Delete('')
   @ApiEndpoint({
     statusCode: 200,
@@ -269,6 +297,7 @@ export class DatabaseController {
     return await this.service.bulkDelete(sessionMetadata, dto.ids);
   }
 
+  @RequirePermissions({ resource: 'database', actions: ['connect'] })
   @Get(':id/connect')
   @ApiEndpoint({
     description: 'Connect to database instance by id',
@@ -291,6 +320,7 @@ export class DatabaseController {
     await this.connectionService.connect(clientMetadata);
   }
 
+  @RequirePermissions({ resource: 'database', actions: ['export'] })
   @Post('export')
   @ApiEndpoint({
     statusCode: 201,

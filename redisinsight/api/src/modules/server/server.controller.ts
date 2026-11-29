@@ -8,12 +8,17 @@ import { GetServerInfoResponse } from 'src/modules/server/dto/server.dto';
 import { RequestSessionMetadata } from 'src/common/decorators';
 import { SessionMetadata } from 'src/common/models';
 
+import { Public } from 'src/common/decorators/public.decorator';
+
 @ApiTags('Info')
 @Controller('info')
 @UsePipes(new ValidationPipe({ transform: true }))
 export class ServerController {
   constructor(private serverService: ServerService) {}
 
+  // Public: the UI reads version/build-type before it has a session, and the
+  // payload contains no tenant data.
+  @Public()
   @Get('')
   @ApiEndpoint({
     description: 'Get server info',

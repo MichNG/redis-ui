@@ -1,6 +1,7 @@
 import { createSlice } from '@reduxjs/toolkit'
 import { fetchCsrfTokenAction } from 'uiSrc/slices/app/csrf'
 import { fetchFeatureFlags } from 'uiSrc/slices/app/features'
+import { fetchAuthConfig, fetchAuthMe } from 'uiSrc/slices/auth/auth'
 import { FeatureFlags } from 'uiSrc/constants'
 import { fetchCloudUserProfile } from 'uiSrc/slices/user/cloud-user-profile'
 import { AppDispatch, RootState } from '../store'
@@ -78,6 +79,15 @@ export function initializeAppAction(
   return async (dispatch: AppDispatch) => {
     try {
       dispatch(initializeAppState())
+
+      // Auth capability + identity are fetched first so `can()` is populated
+      // before gated UI renders, and so a stale/absent OIDC session is turned
+      // into a login redirect before any other request runs. Both thunks are
+      // non-throwing; `authEnabled`/`rbacEnabled` fall back to their initial
+      // (disabled) values in single-user mode.
+      await dispatch(fetchAuthConfig())
+      await dispatch(fetchAuthMe())
+
       await dispatch(
         fetchCsrfTokenAction(undefined, () => {
           throw new Error(FAILED_TO_FETCH_CSRF_TOKEN_ERROR)

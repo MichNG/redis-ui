@@ -5,7 +5,7 @@ import {
   NestModule,
   OnModuleInit,
 } from '@nestjs/common';
-import { RouterModule } from '@nestjs/core';
+import { RouterModule, APP_GUARD } from '@nestjs/core';
 import config, { Config } from 'src/utils/config';
 import { PluginModule } from 'src/modules/plugin/plugin.module';
 import { CommandsModule } from 'src/modules/commands/commands.module';
@@ -45,16 +45,26 @@ import {
 import { DatabaseSettingsModule } from './modules/database-settings/database-settings.module';
 import { CredentialsModule } from './modules/database/credentials/credentials.module';
 import { QueryLibraryModule } from './modules/query-library/query-library.module';
+import { RbacModule } from 'src/modules/rbac/rbac.module';
+import { OidcModule } from 'src/modules/auth/oidc/oidc.module';
+import { OidcAuthMiddleware } from 'src/modules/auth/oidc/oidc-auth.middleware';
+import { AuthGuard } from 'src/common/guards/auth.guard';
+import { PermissionGuard } from 'src/common/guards/permission.guard';
 
 const SERVER_CONFIG = config.get('server') as Config['server'];
 const PATH_CONFIG = config.get('dir_path') as Config['dir_path'];
 const STATICS_CONFIG = config.get('statics') as Config['statics'];
+const AUTH_CONFIG = config.get('auth') as Config['auth'];
 
 @Module({
   imports: [
     LocalDatabaseModule,
     CoreModule,
     RouterModule.register(routes),
+    // RBAC policy engine + OIDC login stack (no-ops unless RI_AUTH_MODE=oidc
+    // and/or RI_RBAC_ENABLED=true).
+    RbacModule,
+    OidcModule,
     RedisEnterpriseModule,
     CloudModule.register(),
     RedisSentinelModule,
@@ -88,7 +98,11 @@ const STATICS_CONFIG = config.get('statics') as Config['statics'];
     QueryLibraryModule.register(),
   ],
   controllers: [],
-  providers: [],
+  providers: [
+    // Order matters: authenticate first, then authorize.
+    { provide: APP_GUARD, useClass: AuthGuard },
+    { provide: APP_GUARD, useClass: PermissionGuard },
+  ],
 })
 export class AppModule implements OnModuleInit, NestModule {
   onModuleInit() {
@@ -110,8 +124,14 @@ export class AppModule implements OnModuleInit, NestModule {
       .apply(SubpathProxyMiddleware, XFrameOptionsMiddleware)
       .forRoutes('*');
 
+    // Identity pump. Both middlewares must satisfy the same
+    // `res.locals.session.data` contract ({userId, accountId, sessionId});
+    // only the source of the identity differs.
+    const identityMiddleware =
+      AUTH_CONFIG.mode === 'oidc' ? OidcAuthMiddleware : SingleUserAuthMiddleware;
+
     consumer
-      .apply(SingleUserAuthMiddleware)
+      .apply(identityMiddleware)
       .exclude(...SERVER_CONFIG.excludeAuthRoutes)
       .forRoutes('*');
 

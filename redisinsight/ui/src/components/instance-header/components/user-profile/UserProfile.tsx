@@ -4,8 +4,10 @@ import { FeatureFlags } from 'uiSrc/constants'
 import { OAuthSocialSource } from 'uiSrc/slices/interfaces'
 import { OAuthUserProfile } from 'uiSrc/components'
 import { appFeatureFlagsFeaturesSelector } from 'uiSrc/slices/app/features'
+import { authSelector } from 'uiSrc/slices/auth/auth'
 import { FlexItem } from 'uiSrc/components/base/layout/flex'
 import { CloudUserProfile } from './CloudUserProfile'
+import { OidcUserProfile } from './OidcUserProfile'
 
 const UserProfile = () => {
   const {
@@ -13,6 +15,17 @@ const UserProfile = () => {
     [FeatureFlags.cloudAds]: cloudAds,
     [FeatureFlags.cloudSso]: cloudSso,
   } = useAppSelector(appFeatureFlagsFeaturesSelector)
+  const { authEnabled, user } = useAppSelector(authSelector)
+
+  // OIDC session: show the Identity Provider identity + sign out. Single-user
+  // builds keep `authEnabled === false` and fall through to the existing UI.
+  if (authEnabled && user) {
+    return (
+      <FlexItem style={{ marginLeft: 16 }}>
+        <OidcUserProfile />
+      </FlexItem>
+    )
+  }
 
   if (!envDependentFeature?.flag) {
     return (

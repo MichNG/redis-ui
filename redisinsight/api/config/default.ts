@@ -146,6 +146,43 @@ export default {
       credentials: process.env.RI_CORS_CREDENTIALS === 'true',
     },
   },
+  // --- Authentication -------------------------------------------------------
+  // 'single-user' preserves the original no-auth behaviour exactly; 'oidc'
+  // enables the Keycloak/OIDC login flow. Defaulting to single-user is what
+  // keeps desktop builds and existing deployments unaffected.
+  auth: {
+    mode: process.env.RI_AUTH_MODE || 'single-user',
+    sessionSecret: process.env.RI_SESSION_SECRET,
+    sessionTtlSec: parseInt(process.env.RI_SESSION_TTL_SECONDS, 10) || 3600,
+    cookieName: process.env.RI_SESSION_COOKIE || 'ri_session',
+    txnCookieName: process.env.RI_OIDC_TXN_COOKIE || 'ri_oidc_txn',
+    oidc: {
+      // Split-horizon: `issuer` and the browser-facing endpoints use the public
+      // URL, while the token/JWKS endpoints are called over the internal one.
+      issuer: process.env.RI_OIDC_ISSUER,
+      authorizationEndpoint: process.env.RI_OIDC_AUTHORIZATION_ENDPOINT,
+      tokenEndpoint: process.env.RI_OIDC_TOKEN_ENDPOINT,
+      jwksUri: process.env.RI_OIDC_JWKS_URI,
+      endSessionEndpoint: process.env.RI_OIDC_END_SESSION_ENDPOINT,
+      clientId: process.env.RI_OIDC_CLIENT_ID,
+      clientSecret: process.env.RI_OIDC_CLIENT_SECRET,
+      redirectUri: process.env.RI_OIDC_REDIRECT_URI,
+      postLogoutRedirectUri: process.env.RI_OIDC_POST_LOGOUT_REDIRECT_URI,
+      scopes: process.env.RI_OIDC_SCOPES || 'openid,profile,email',
+      groupsClaim: process.env.RI_OIDC_GROUPS_CLAIM || 'groups',
+      tlsCaFile: process.env.RI_OIDC_TLS_CA_FILE,
+      clockToleranceSec:
+        parseInt(process.env.RI_OIDC_CLOCK_TOLERANCE_SECONDS, 10) || 60,
+    },
+  },
+  // --- Authorization --------------------------------------------------------
+  // The policy is either inlined (RI_RBAC_CONFIG) or loaded from a file
+  // (RI_RBAC_CONFIG_FILE, which wins). No database, no migration.
+  rbac: {
+    enabled: process.env.RI_RBAC_ENABLED === 'true',
+    configFile: process.env.RI_RBAC_CONFIG_FILE,
+    configInline: process.env.RI_RBAC_CONFIG,
+  },
   statics: {
     initDefaults: process.env.RI_STATICS_INIT_DEFAULTS
       ? process.env.RI_STATICS_INIT_DEFAULTS === 'true'

@@ -1,5 +1,5 @@
 import { IconType } from 'uiSrc/components/base/forms/buttons'
-import { FeatureFlags } from 'uiSrc/constants'
+import { FeatureFlags, TabPermission } from 'uiSrc/constants'
 import { OnboardingTourOptions } from '../onboarding-tour'
 
 export interface INavigations {
@@ -14,4 +14,5 @@ export interface INavigations {
   iconType: IconType
   onboard?: OnboardingTourOptions
   featureFlag?: FeatureFlags
+  permission?: TabPermission
 }

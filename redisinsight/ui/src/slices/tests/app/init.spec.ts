@@ -25,6 +25,16 @@ import {
   getFeatureFlagsFailure,
   getFeatureFlagsSuccess,
 } from 'uiSrc/slices/app/features'
+import {
+  loadAuthConfig,
+  loadAuthConfigSuccess,
+  loadAuthMe,
+  loadAuthMeSuccess,
+} from 'uiSrc/slices/auth/auth'
+import {
+  AuthConfigResponse,
+  AuthMeResponse,
+} from 'uiSrc/slices/interfaces/auth'
 import { getConfig } from 'uiSrc/config'
 import {
   CSRFTokenResponse,
@@ -121,6 +131,10 @@ describe('init slice', () => {
       // Assert
       const expectedActions = [
         initializeAppState(),
+        loadAuthConfig(),
+        loadAuthConfigSuccess({} as AuthConfigResponse),
+        loadAuthMe(),
+        loadAuthMeSuccess({} as AuthMeResponse),
         getFeatureFlags(),
         getFeatureFlagsSuccess(FEATURES_DATA_MOCK),
         initializeAppStateSuccess(),
@@ -145,6 +159,10 @@ describe('init slice', () => {
       // Assert
       const expectedActions = [
         initializeAppState(),
+        loadAuthConfig(),
+        loadAuthConfigSuccess({} as AuthConfigResponse),
+        loadAuthMe(),
+        loadAuthMeSuccess({} as AuthMeResponse),
         getFeatureFlags(),
         getFeatureFlagsFailure(),
         initializeAppStateFail({ error: FAILED_TO_FETCH_FEATURE_FLAGS_ERROR }),
@@ -170,6 +188,10 @@ describe('init slice', () => {
       // Assert
       const expectedActions = [
         initializeAppState(),
+        loadAuthConfig(),
+        loadAuthConfigSuccess({} as AuthConfigResponse),
+        loadAuthMe(),
+        loadAuthMeSuccess({} as AuthMeResponse),
         fetchCsrfToken(),
         fetchCsrfTokenFail({ error: 'Request failed with status code 500' }),
         initializeAppStateFail({ error: FAILED_TO_FETCH_CSRF_TOKEN_ERROR }),
@@ -207,6 +229,10 @@ describe('init slice', () => {
       // Assert
       const expectedActions = [
         initializeAppState(),
+        loadAuthConfig(),
+        loadAuthConfigSuccess({} as AuthConfigResponse),
+        loadAuthMe(),
+        loadAuthMeSuccess({} as AuthMeResponse),
         getFeatureFlags(),
         getFeatureFlagsSuccess(newFeatureFlags),
         getUserProfile(),

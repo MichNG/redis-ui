@@ -81,6 +81,7 @@ import { apiService } from 'uiSrc/services'
 import { initialState as initialStateAppConnectivity } from 'uiSrc/slices/app/connectivity'
 import { initialState as initialStateAppDbSettings } from 'uiSrc/slices/app/db-settings'
 import { initialState as initialStateAppInit } from 'uiSrc/slices/app/init'
+import { initialState as initialStateAuth } from 'uiSrc/slices/auth/auth'
 import * as appFeaturesSlice from 'uiSrc/slices/app/features'
 import { setStoreRef } from './test-store'
 
@@ -166,6 +167,7 @@ const initialStateDefault: RootState = {
   },
   recommendations: cloneDeep(initialStateRecommendations),
   pubsub: cloneDeep(initialStatePubSub),
+  auth: cloneDeep(initialStateAuth),
   oauth: {
     cloud: cloneDeep(initialStateOAuth),
     azure: cloneDeep(initialStateAzureAuth),

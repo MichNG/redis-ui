@@ -179,6 +179,11 @@ enum ApiEndpoints {
   AZURE_SUBSCRIPTIONS = 'azure/subscriptions',
   AZURE_AUTODISCOVERY_DATABASES = 'azure/autodiscovery/databases',
 
+  AUTH_CONFIG = 'auth/config',
+  AUTH_ME = 'auth/me',
+  AUTH_LOGIN = 'auth/login',
+  AUTH_LOGOUT = 'auth/logout',
+
   RDI_INSTANCES = 'rdi',
   RDI_PIPELINE = 'pipeline',
   RDI_PIPELINE_SCHEMA = 'pipeline/schema',
@@ -220,5 +225,24 @@ export const CLOUD_AUTH_API_ENDPOINTS = [
   ApiEndpoints.CLOUD_ME_AUTODISCOVERY_DATABASES,
   ApiEndpoints.CLOUD_CAPI_KEYS,
 ]
+
+/**
+ * Absolute path of the OIDC login endpoint the browser must be sent to.
+ *
+ * The redirect is a full page load (not an XHR) so the IdP cookies are applied,
+ * exactly like the backend contract expects. `returnTo` defaults to the current
+ * location so the IdP can send the user back to where they were.
+ */
+export const buildAuthLoginUrl = (
+  returnTo: string = `${window.location.pathname}${window.location.search}`,
+): string => {
+  const prefix = window.__RI_PROXY_PATH__
+    ? `${window.__RI_PROXY_PATH__}/${riConfig.api.prefix}`
+    : riConfig.api.prefix
+
+  return `/${prefix}/${ApiEndpoints.AUTH_LOGIN}?returnTo=${encodeURIComponent(
+    returnTo,
+  )}`
+}
 
 export default ApiEndpoints

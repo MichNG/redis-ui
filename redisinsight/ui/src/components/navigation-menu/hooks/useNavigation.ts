@@ -17,10 +17,18 @@ import { shouldUseRdiUiPipeline } from 'uiSrc/utils/rdi'
 
 import { ONBOARDING_FEATURES } from 'uiSrc/components/onboarding-features'
 import { BUILD_FEATURES } from 'uiSrc/constants/featuresHighlighting'
-import { Pages, FeatureFlags, PageNames } from 'uiSrc/constants'
+import {
+  Pages,
+  FeatureFlags,
+  PageNames,
+  PermissionResource,
+  PermissionAction,
+} from 'uiSrc/constants'
+import { usePermissions } from 'uiSrc/components/hooks/usePermissions'
+import { tagScopeValues } from 'uiSrc/utils/permissions'
 
 import { appContextSelector } from 'uiSrc/slices/app/context'
-import { AppWorkspace } from 'uiSrc/slices/interfaces'
+import { AppWorkspace, PermissionTarget } from 'uiSrc/slices/interfaces'
 import {
   BrowserIcon,
   PipelineManagementIcon,
@@ -43,16 +51,26 @@ export function useNavigation() {
   const [activePage, setActivePage] = useState(Pages.home)
 
   const { workspace } = useAppSelector(appContextSelector)
+  const { can } = usePermissions()
 
-  const { id: connectedInstanceId = '' } = useAppSelector(
-    connectedInstanceSelector,
-  )
+  const connectedInstance = useAppSelector(connectedInstanceSelector)
+  const connectedInstanceId = connectedInstance?.id ?? ''
   const { id: connectedRdiInstanceId = '', version: connectedRdiVersion = '' } =
     useAppSelector(connectedRdiInstanceSelector)
   const isDevRdiUiEnabled = useAppSelector(isDevRdiUiEnabledSelector)
   const highlightedPages = useAppSelector(appFeaturePagesHighlightingSelector)
 
   const isRdiWorkspace = workspace === AppWorkspace.RDI
+
+  // Scope-aware target for the current database, so a role scoped to specific
+  // instances/tags still sees the tabs it may use on this database.
+  const permissionTarget: PermissionTarget | undefined = connectedInstanceId
+    ? {
+        databaseId: connectedInstanceId,
+        databaseName: connectedInstance?.name,
+        tags: tagScopeValues(connectedInstance?.tags),
+      }
+    : undefined
 
   useEffect(() => {
     setActivePage(`/${last(location.pathname.split('/'))}`)
@@ -87,64 +105,107 @@ export function useNavigation() {
     return {}
   }
 
-  const privateRoutes: INavigations[] = [
-    {
-      tooltipText: t('navigation.page.browser.tooltip'),
-      pageName: PageNames.browser,
-      isActivePage: activePage === `/${PageNames.browser}`,
-      ariaLabel: t('navigation.page.browser.ariaLabel'),
-      onClick: () => handleGoPage(Pages.browser(connectedInstanceId)),
-      dataTestId: 'browser-page-btn',
-      connectedInstanceId,
-      iconType: BrowserIcon,
-      onboard: ONBOARDING_FEATURES.BROWSER_PAGE,
-    },
-    {
-      tooltipText: t('navigation.page.search.tooltip'),
-      pageName: PageNames.vectorSearch,
-      ariaLabel: t('navigation.page.search.ariaLabel'),
-      onClick: () => handleGoPage(Pages.vectorSearch(connectedInstanceId)),
-      dataTestId: 'vector-search-page-btn',
-      connectedInstanceId,
-      isActivePage: isVectorSearchPath(),
-      iconType: SlowLogIcon,
-      onboard: ONBOARDING_FEATURES.VECTOR_SEARCH_PAGE,
-    },
-    {
-      tooltipText: t('navigation.page.workbench.tooltip'),
-      pageName: PageNames.workbench,
-      ariaLabel: t('navigation.page.workbench.ariaLabel'),
-      onClick: () => handleGoPage(Pages.workbench(connectedInstanceId)),
-      dataTestId: 'workbench-page-btn',
-      connectedInstanceId,
-      isActivePage: activePage === `/${PageNames.workbench}`,
-      iconType: WorkbenchIcon,
-      onboard: ONBOARDING_FEATURES.WORKBENCH_PAGE,
-    },
-    {
-      tooltipText: t('navigation.page.analyze.tooltip'),
-      pageName: PageNames.analytics,
-      ariaLabel: t('navigation.page.analyze.ariaLabel'),
-      onClick: () => handleGoPage(Pages.analytics(connectedInstanceId)),
-      dataTestId: 'analytics-page-btn',
-      connectedInstanceId,
-      isActivePage: isAnalyticsPath(activePage),
-      iconType: SlowLogIcon,
-      featureFlag: FeatureFlags.envDependent,
-    },
-    {
-      tooltipText: t('navigation.page.pubSub.tooltip'),
-      pageName: PageNames.pubSub,
-      ariaLabel: t('navigation.page.pubSub.ariaLabel'),
-      onClick: () => handleGoPage(Pages.pubSub(connectedInstanceId)),
-      dataTestId: 'pub-sub-page-btn',
-      connectedInstanceId,
-      isActivePage: activePage === pubSubPath,
-      iconType: PubSubIcon,
-      onboard: ONBOARDING_FEATURES.PUB_SUB_PAGE,
-      featureFlag: FeatureFlags.envDependent,
-    },
-  ].filter((tab) => !!tab) as INavigations[]
+  const canViewAnalytics = () =>
+    can(PermissionResource.Analysis, PermissionAction.View, permissionTarget) ||
+    can(PermissionResource.Slowlog, PermissionAction.View, permissionTarget) ||
+    can(
+      PermissionResource.ClusterMonitor,
+      PermissionAction.View,
+      permissionTarget,
+    )
+
+  const filterByPermission = (tabs: INavigations[]): INavigations[] =>
+    tabs.filter((tab) => {
+      // Analytics bundles Slow Log / Database Analysis / Cluster Overview, so
+      // the tab stays as long as one of its sub-tabs is allowed.
+      if (tab.pageName === PageNames.analytics) {
+        return canViewAnalytics()
+      }
+
+      return (
+        !tab.permission ||
+        can(tab.permission.resource, tab.permission.action, permissionTarget)
+      )
+    })
+
+  const privateRoutes: INavigations[] = filterByPermission(
+    (
+      [
+        {
+          tooltipText: t('navigation.page.browser.tooltip'),
+          pageName: PageNames.browser,
+          isActivePage: activePage === `/${PageNames.browser}`,
+          ariaLabel: t('navigation.page.browser.ariaLabel'),
+          onClick: () => handleGoPage(Pages.browser(connectedInstanceId)),
+          dataTestId: 'browser-page-btn',
+          connectedInstanceId,
+          iconType: BrowserIcon,
+          onboard: ONBOARDING_FEATURES.BROWSER_PAGE,
+          permission: {
+            resource: PermissionResource.Browser,
+            action: PermissionAction.View,
+          },
+        },
+        {
+          tooltipText: t('navigation.page.search.tooltip'),
+          pageName: PageNames.vectorSearch,
+          ariaLabel: t('navigation.page.search.ariaLabel'),
+          onClick: () => handleGoPage(Pages.vectorSearch(connectedInstanceId)),
+          dataTestId: 'vector-search-page-btn',
+          connectedInstanceId,
+          isActivePage: isVectorSearchPath(),
+          iconType: SlowLogIcon,
+          onboard: ONBOARDING_FEATURES.VECTOR_SEARCH_PAGE,
+        },
+        {
+          tooltipText: t('navigation.page.workbench.tooltip'),
+          pageName: PageNames.workbench,
+          ariaLabel: t('navigation.page.workbench.ariaLabel'),
+          onClick: () => handleGoPage(Pages.workbench(connectedInstanceId)),
+          dataTestId: 'workbench-page-btn',
+          connectedInstanceId,
+          isActivePage: activePage === `/${PageNames.workbench}`,
+          iconType: WorkbenchIcon,
+          onboard: ONBOARDING_FEATURES.WORKBENCH_PAGE,
+          permission: {
+            resource: PermissionResource.Workbench,
+            action: PermissionAction.View,
+          },
+        },
+        {
+          tooltipText: t('navigation.page.analyze.tooltip'),
+          pageName: PageNames.analytics,
+          ariaLabel: t('navigation.page.analyze.ariaLabel'),
+          onClick: () => handleGoPage(Pages.analytics(connectedInstanceId)),
+          dataTestId: 'analytics-page-btn',
+          connectedInstanceId,
+          isActivePage: isAnalyticsPath(activePage),
+          iconType: SlowLogIcon,
+          featureFlag: FeatureFlags.envDependent,
+          permission: {
+            resource: PermissionResource.Analysis,
+            action: PermissionAction.View,
+          },
+        },
+        {
+          tooltipText: t('navigation.page.pubSub.tooltip'),
+          pageName: PageNames.pubSub,
+          ariaLabel: t('navigation.page.pubSub.ariaLabel'),
+          onClick: () => handleGoPage(Pages.pubSub(connectedInstanceId)),
+          dataTestId: 'pub-sub-page-btn',
+          connectedInstanceId,
+          isActivePage: activePage === pubSubPath,
+          iconType: PubSubIcon,
+          onboard: ONBOARDING_FEATURES.PUB_SUB_PAGE,
+          featureFlag: FeatureFlags.envDependent,
+          permission: {
+            resource: PermissionResource.PubSub,
+            action: PermissionAction.View,
+          },
+        },
+      ] as INavigations[]
+    ).filter((tab) => !!tab),
+  )
 
   const pipelineManagementPage = shouldUseRdiUiPipeline(
     connectedRdiVersion,
@@ -153,7 +214,7 @@ export function useNavigation() {
     ? Pages.rdiPipelineManagementV2(connectedRdiInstanceId)
     : Pages.rdiPipelineManagement(connectedRdiInstanceId)
 
-  const privateRdiRoutes: INavigations[] = [
+  const privateRdiRoutes: INavigations[] = filterByPermission([
     {
       tooltipText: t('navigation.page.pipeline.tooltip'),
       pageName: PageNames.rdiPipelineManagement,
@@ -163,6 +224,10 @@ export function useNavigation() {
       dataTestId: 'pipeline-management-page-btn',
       isActivePage: isPipelineManagementPath(),
       iconType: PipelineManagementIcon,
+      permission: {
+        resource: PermissionResource.Rdi,
+        action: PermissionAction.View,
+      },
     },
     {
       tooltipText: t('navigation.page.statistics.tooltip'),
@@ -172,8 +237,12 @@ export function useNavigation() {
       dataTestId: 'pipeline-status-page-btn',
       isActivePage: activePage === `/${PageNames.rdiStatistics}`,
       iconType: PipelineStatisticsIcon,
+      permission: {
+        resource: PermissionResource.Rdi,
+        action: PermissionAction.View,
+      },
     },
-  ]
+  ])
 
   const publicRoutes: INavigations[] = [
     {

@@ -7,8 +7,14 @@ import {
   ColumnDef,
   RowSelectionState,
 } from 'uiSrc/components/base/layout/table'
-import { DatabaseListColumn } from 'uiSrc/constants'
+import {
+  DatabaseListColumn,
+  PermissionResource,
+  PermissionAction,
+} from 'uiSrc/constants'
 import { useTranslation } from 'uiSrc/i18n'
+import { usePermissions } from 'uiSrc/components/hooks/usePermissions'
+import { tagScopeValues } from 'uiSrc/utils/permissions'
 
 import {
   SELECT_COL_ID,
@@ -18,6 +24,7 @@ import {
 
 const useDatabaseListData = () => {
   const { t } = useTranslation()
+  const { can } = usePermissions()
   const {
     data: instances,
     loading,
@@ -44,8 +51,19 @@ const useDatabaseListData = () => {
   )
 
   const visibleInstances = useMemo(
-    () => instances.filter(({ visible = true }) => visible),
-    [instances],
+    () =>
+      instances
+        .filter(({ visible = true }) => visible)
+        // Defence in depth: the server already filters the list, but a
+        // permission-aware UI must not rely on that alone.
+        .filter((instance) =>
+          can(PermissionResource.Database, PermissionAction.View, {
+            databaseId: instance.id,
+            databaseName: instance.name,
+            tags: tagScopeValues(instance.tags),
+          }),
+        ),
+    [instances, can],
   )
 
   const selectedInstances = useMemo(

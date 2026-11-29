@@ -60,6 +60,7 @@ import rdiStatisticsReducer from './rdi/statistics'
 import aiAssistantReducer from './panels/aiAssistant'
 import appDbSettingsReducer from './app/db-settings'
 import tagsReducer from './instances/tags'
+import authReducer from './auth/auth'
 
 const riConfig = getConfig()
 
@@ -132,6 +133,7 @@ export const rootReducer = combineReducers({
   }),
   pubsub: pubSubReducer,
   recommendations: recommendationsReducer,
+  auth: authReducer,
   oauth: combineReducers({
     cloud: appOauthReducer,
     azure: azureAuthReducer,

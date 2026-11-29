@@ -35,5 +35,6 @@ export * from './rdi'
 export * from './bigString'
 export * from './vectorSet'
 export * from './whatsNew'
+export * from './permissions'
 
 export { Maybe, Nullable, RouterWithSubRoutes, getLetterByIndex }

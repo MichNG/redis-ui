@@ -39,6 +39,10 @@ COPY redisinsight ./redisinsight
 RUN npm ci --prefix redisinsight/api
 
 # build the frontend, static assets, and backend api
+# The typed OpenAPI client is normally produced by the api package's postinstall
+# hook. It is generated explicitly here so a cache hit on the dependency layer
+# can never leave the UI build without redisinsight/api-client.
+RUN npm run generate:api-client
 RUN npm run build:ui
 RUN npm run build:statics
 RUN npm run build:api
