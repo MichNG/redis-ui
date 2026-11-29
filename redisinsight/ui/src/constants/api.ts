@@ -245,4 +245,19 @@ export const buildAuthLoginUrl = (
   )}`
 }
 
+/**
+ * Sign-out URL for a full-page navigation.
+ *
+ * The backend route destroys the session and 302s to the IdP's end-session
+ * endpoint, so signing out does not depend on an XHR succeeding or on the
+ * client knowing the IdP logout URL.
+ */
+export const buildAuthLogoutUrl = (): string => {
+  const prefix = window.__RI_PROXY_PATH__
+    ? `${window.__RI_PROXY_PATH__}/${riConfig.api.prefix}`
+    : riConfig.api.prefix
+
+  return `/${prefix}/${ApiEndpoints.AUTH_LOGOUT}`
+}
+
 export default ApiEndpoints

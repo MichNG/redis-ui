@@ -62,6 +62,16 @@ export interface StateAuth {
   permissions: AuthPermission[]
   loading: boolean
   error: string
+  /**
+   * True once `/api/auth/me` has answered at least once.
+   *
+   * The identity probe is public and answers `200 {user: null}` when there is
+   * no session, so `authEnabled === true && user === null` is ambiguous until
+   * the probe has actually completed. The route/app gate must wait for this
+   * flag, otherwise it would redirect during the window between fetching
+   * `/api/auth/config` and `/api/auth/me`.
+   */
+  authChecked: boolean
 }
 
 /**

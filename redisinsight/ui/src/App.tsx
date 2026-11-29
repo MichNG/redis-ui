@@ -30,6 +30,7 @@ import GlobalDialogs from './components/global-dialogs'
 import GlobalAzureAuth, {
   AzureAuthCallbackPage,
 } from './components/global-azure-auth'
+import AuthGate from './components/auth-gate/AuthGate'
 import NotFoundErrorPage from './pages/not-found-error/NotFoundErrorPage'
 
 import themeDark from './styles/themes/dark_theme/darkTheme.scss?inline'
@@ -76,7 +77,7 @@ const App = ({ children }: { children?: ReactElement[] }) => {
         <Route
           path="*"
           render={() => (
-            <>
+            <AuthGate>
               <Page className="main">
                 <GlobalDialogs />
                 <GlobalSubscriptions />
@@ -91,7 +92,7 @@ const App = ({ children }: { children?: ReactElement[] }) => {
               <MonacoLanguages />
               <GlobalAzureAuth />
               {children}
-            </>
+            </AuthGate>
           )}
         />
       </Switch>

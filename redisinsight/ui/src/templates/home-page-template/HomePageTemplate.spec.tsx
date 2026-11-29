@@ -89,4 +89,34 @@ describe('HomePageTemplate', () => {
       screen.queryByTestId('home-page-sso-profile'),
     ).not.toBeInTheDocument()
   })
+
+  it('should show the signed-in OIDC user on the main page', () => {
+    const initialStoreState = set(cloneDeep(initialStateDefault), 'auth', {
+      authEnabled: true,
+      rbacEnabled: true,
+      user: {
+        username: 'alice',
+        userId: 'u-1',
+        groups: ['/ri-admin'],
+        roles: ['platform-admin'],
+      },
+      permissions: [],
+      loading: false,
+      error: '',
+      authChecked: true,
+    })
+
+    render(
+      <HomePageTemplate>
+        <ChildComponent />
+      </HomePageTemplate>,
+      {
+        store: mockStore(initialStoreState),
+      },
+    )
+
+    // Regression: the OIDC identity (and therefore sign-out) used to be
+    // reachable only from the instance header, never from the main page.
+    expect(screen.getByTestId('user-profile-btn')).toBeInTheDocument()
+  })
 })

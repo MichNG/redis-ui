@@ -179,6 +179,41 @@ export class OidcController {
     };
   }
 
+  /**
+   * Sign-out as a top-level navigation.
+   *
+   * Deliberately a GET that performs the whole logout server-side and redirects
+   * to the IdP end-session endpoint. The browser only has to follow a link, so a
+   * failed XHR can never leave the user on a page that still looks signed in
+   * with a live session cookie -- which is exactly what went wrong when the
+   * frontend had to call `POST /api/auth/logout` and then compute the IdP URL
+   * itself.
+   */
+  @Public()
+  @Get('logout')
+  logoutAndRedirect(@Req() req: Request, @Res() res: Response) {
+    const cookies = parseCookies(req.headers.cookie);
+    const sessionId = this.sessionStore.readCookieValue(
+      cookies[this.oidcService.settings.cookieName],
+    );
+
+    let session;
+    if (sessionId) {
+      session = this.sessionStore.get(sessionId);
+      this.sessionStore.destroy(sessionId);
+    }
+
+    res.setHeader(
+      'Set-Cookie',
+      serializeCookie(this.oidcService.settings.cookieName, '', { maxAge: 0 }),
+    );
+
+    const logoutUrl = this.oidcService.buildLogoutUrl(session);
+    this.logger.log(`auth.logout user=${session?.username ?? '<anonymous>'}`);
+
+    return res.redirect(logoutUrl ?? '/');
+  }
+
   @Public()
   @Post('logout')
   @HttpCode(200)

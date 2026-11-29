@@ -17,6 +17,7 @@ export const initialState: StateAuth = {
   permissions: [],
   loading: false,
   error: '',
+  authChecked: false,
 }
 
 const authSlice = createSlice({
@@ -52,12 +53,28 @@ const authSlice = createSlice({
       state.user = payload.user
       state.permissions = payload.permissions ?? []
       state.error = ''
+      state.authChecked = true
     },
     loadAuthMeFailure: (state, { payload }: PayloadAction<string>) => {
       state.loading = false
       state.error = payload
       state.user = null
       state.permissions = []
+      state.authChecked = true
+    },
+    /**
+     * The server session has ended.
+     *
+     * `authEnabled` is intentionally NOT reset: the app still knows it is an
+     * OIDC deployment, so the gate must send the browser to the login page
+     * instead of rendering a UI that merely *looks* signed in.
+     */
+    authLogoutSuccess: (state) => {
+      state.loading = false
+      state.error = ''
+      state.user = null
+      state.permissions = []
+      state.authChecked = true
     },
     authLogout: (state) => {
       state.loading = true
@@ -78,6 +95,7 @@ export const {
   loadAuthMeSuccess,
   loadAuthMeFailure,
   authLogout,
+  authLogoutSuccess,
   authLogoutFailure,
 } = authSlice.actions
 
@@ -160,6 +178,10 @@ export function fetchAuthMe(
  * End the server session (`POST /api/auth/logout`), clear the local auth state
  * and hand the IdP logout URL back to the caller so the browser can be sent
  * there (a full page load).
+ *
+ * On success the state is marked as *checked with no user*, which makes the
+ * app-level gate send the browser to the login page even if the IdP redirect
+ * never happens — the UI must never render as if a session still existed.
  */
 export function logoutAuthAction(
   onCompleteAction?: (logoutUrl: string | null) => void,
@@ -169,11 +191,13 @@ export function logoutAuthAction(
 
     try {
       const data = await logoutAuth()
-      dispatch(setAuthInitialState())
+      dispatch(authLogoutSuccess())
       onCompleteAction?.(data?.logoutUrl ?? null)
     } catch (error) {
       dispatch(authLogoutFailure(getApiErrorMessage(error as AxiosError)))
-      dispatch(setAuthInitialState())
+      // The session may or may not still be alive; drop the local identity
+      // regardless and let the gate re-authenticate from scratch.
+      dispatch(authLogoutSuccess())
       onCompleteAction?.(null)
     }
   }

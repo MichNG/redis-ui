@@ -8,6 +8,8 @@ import { FeatureFlags } from 'uiSrc/constants'
 import { FeatureFlagComponent, OAuthUserProfile } from 'uiSrc/components'
 import { OAuthSocialSource } from 'uiSrc/slices/interfaces'
 import { RedisToolsTrigger, InsightsTrigger } from 'uiSrc/components/triggers'
+import UserProfile from 'uiSrc/components/instance-header/components/user-profile/UserProfile'
+import { authSelector } from 'uiSrc/slices/auth/auth'
 
 import { FlexGroup, FlexItem } from 'uiSrc/components/base/layout/flex'
 import { ProgressBarLoader } from 'uiSrc/components/base/display'
@@ -35,6 +37,7 @@ const HomePageTemplate = (props: Props) => {
     databaseInstancesSelector,
   )
   const { loading: rdiLoading } = useAppSelector(rdiInstancesSelector)
+  const { authEnabled } = useAppSelector(authSelector)
 
   const loading = instancesLoading || rdiLoading
 
@@ -58,13 +61,20 @@ const HomePageTemplate = (props: Props) => {
           <FlexItem>
             <InsightsTrigger source="home page" />
           </FlexItem>
-          <FeatureFlagComponent
-            name={[FeatureFlags.cloudSso, FeatureFlags.cloudAds]}
-          >
-            <FlexItem data-testid="home-page-sso-profile">
-              <OAuthUserProfile source={OAuthSocialSource.UserProfile} />
-            </FlexItem>
-          </FeatureFlagComponent>
+          {/* OIDC deployments show the signed-in identity (and sign-out) on the
+              main page too, not only inside the instance header. `UserProfile`
+              falls through to the existing cloud/SSO variants otherwise. */}
+          {authEnabled ? (
+            <UserProfile />
+          ) : (
+            <FeatureFlagComponent
+              name={[FeatureFlags.cloudSso, FeatureFlags.cloudAds]}
+            >
+              <FlexItem data-testid="home-page-sso-profile">
+                <OAuthUserProfile source={OAuthSocialSource.UserProfile} />
+              </FlexItem>
+            </FeatureFlagComponent>
+          )}
         </FlexGroup>
       </PageDefaultHeader>
       <PageWrapper>

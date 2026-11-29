@@ -1,8 +1,9 @@
 import React, { useState } from 'react'
 import { SignoutIcon } from '@redis-ui/icons'
 
-import { useAppDispatch, useAppSelector } from 'uiSrc/slices/hooks'
-import { authSelector, logoutAuthAction } from 'uiSrc/slices/auth/auth'
+import { useAppSelector } from 'uiSrc/slices/hooks'
+import { authSelector } from 'uiSrc/slices/auth/auth'
+import { buildAuthLogoutUrl } from 'uiSrc/constants/api'
 import { Menu } from 'uiSrc/components/base/layout/menu'
 import { ProfileIcon } from 'uiSrc/components/base/layout/profile-icon/ProfileIcon'
 import { OutsideClickDetector } from 'uiSrc/components/base/utils'
@@ -12,7 +13,6 @@ import { OutsideClickDetector } from 'uiSrc/components/base/utils'
  * roles, and signs the user out of both RedisInsight and the IdP session.
  */
 export const OidcUserProfile = () => {
-  const dispatch = useAppDispatch()
   const { user } = useAppSelector(authSelector)
   const [isProfileOpen, setIsProfileOpen] = useState(false)
 
@@ -20,14 +20,18 @@ export const OidcUserProfile = () => {
     return null
   }
 
+  /**
+   * Sign-out is a **full-page navigation** to a backend route that destroys the
+   * session server-side and redirects to the IdP end-session endpoint.
+   *
+   * An earlier implementation called `POST /api/auth/logout` and then assigned
+   * the returned IdP URL. If that request failed, the client fell back to `/`
+   * while the session cookie was still valid, so the UI merely *looked* signed
+   * out (and silently signed back in). Following a link cannot fail that way.
+   */
   const handleClickSignOut = () => {
     setIsProfileOpen(false)
-    dispatch(
-      logoutAuthAction((logoutUrl) => {
-        // `logoutUrl` is null in single-user / IdP-less setups.
-        window.location.href = logoutUrl ?? '/'
-      }),
-    )
+    window.location.href = buildAuthLogoutUrl()
   }
 
   const handleToggleProfile = () => setIsProfileOpen((value) => !value)
