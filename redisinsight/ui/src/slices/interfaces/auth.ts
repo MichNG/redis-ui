@@ -25,6 +25,13 @@ export interface AuthUser {
 export interface AuthPermissionScope {
   databases?: string[]
   tags?: string[]
+  /**
+   * Logical Redis DB indexes the grant is limited to.
+   *
+   * Absent/empty means "no index restriction". A non-empty array is an
+   * allow-list, so a role may permit exactly `[0, 3]`.
+   */
+  indexes?: number[]
 }
 
 export interface AuthPermission {

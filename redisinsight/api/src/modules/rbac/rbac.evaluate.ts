@@ -256,6 +256,16 @@ export const evaluateAccess = (
       continue;
     }
 
+    // Index allow-list. Only applied when the request actually names an index
+    // AND the role declares one, so roles without `indexes` stay unrestricted.
+    if (
+      context.index !== undefined &&
+      role.scope?.indexes?.length &&
+      !role.scope.indexes.includes(context.index)
+    ) {
+      continue;
+    }
+
     matchedRoles.push(role.name);
 
     for (const permission of role.permissions) {

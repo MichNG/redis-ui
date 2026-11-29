@@ -1,4 +1,8 @@
-import { hasPermission, fullMatch } from 'uiSrc/utils/permissions'
+import {
+  hasPermission,
+  fullMatch,
+  allowedIndexesFor,
+} from 'uiSrc/utils/permissions'
 import { AuthPermission } from 'uiSrc/slices/interfaces/auth'
 
 const buildPermission = (
@@ -186,5 +190,46 @@ describe('permissions util (client mirror of the server evaluation)', () => {
     it('does not throw on an invalid pattern', () => {
       expect(fullMatch('(', 'anything')).toBe(false)
     })
+  })
+})
+
+describe('allowedIndexesFor (DB-index allow-list)', () => {
+  const perm = (indexes?: number[], scope: Record<string, unknown> = { databases: ['*'] }) => ({
+    resource: 'browser',
+    actions: ['view'],
+    scope: { ...scope, ...(indexes ? { indexes } : {}) },
+    role: 'r',
+  })
+
+  it('returns undefined when RBAC is disabled', () => {
+    expect(allowedIndexesFor([perm([0])], false, 'browser')).toBeUndefined()
+  })
+
+  it('returns undefined when no grant declares indexes', () => {
+    expect(allowedIndexesFor([perm()], true, 'browser')).toBeUndefined()
+  })
+
+  it('returns the declared allow-list, sorted', () => {
+    expect(allowedIndexesFor([perm([3, 0])], true, 'browser')).toEqual([0, 3])
+  })
+
+  it('treats an unrestricted grant as winning (mirrors the server)', () => {
+    expect(allowedIndexesFor([perm([0]), perm()], true, 'browser')).toBeUndefined()
+  })
+
+  it('unions several grants', () => {
+    expect(allowedIndexesFor([perm([0]), perm([3])], true, 'browser')).toEqual([0, 3])
+  })
+
+  it('ignores grants for another resource or another instance', () => {
+    expect(allowedIndexesFor([perm([0])], true, 'workbench')).toBeUndefined()
+    expect(
+      allowedIndexesFor(
+        [perm([0], { databases: ['some-other-db'] })],
+        true,
+        'browser',
+        { databaseName: 'sentinel-alpha' },
+      ),
+    ).toBeUndefined()
   })
 })

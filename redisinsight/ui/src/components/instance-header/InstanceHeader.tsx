@@ -13,6 +13,7 @@ import {
 } from 'uiSrc/constants'
 import { useDatabaseEnvironment } from 'uiSrc/components/hooks/useDatabaseEnvironment'
 import { useInstancePermissions } from 'uiSrc/components/hooks/useInstancePermissions'
+import { addMessageNotification } from 'uiSrc/slices/app/notifications'
 import { EnvironmentBadge } from 'uiSrc/components/environment-badge'
 import { selectOnFocus } from 'uiSrc/utils'
 import { sendEventTelemetry, TelemetryEvent } from 'uiSrc/telemetry'
@@ -100,13 +101,31 @@ const InstanceHeader = ({ onChangeDbIndex }: Props) => {
   const [isDbIndexEditing, setIsDbIndexEditing] = useState<boolean>(false)
 
   const dispatch = useAppDispatch()
-  const { canOnInstance } = useInstancePermissions()
+  const { canOnInstance, allowedIndexes } = useInstancePermissions()
 
-  // Editing the connected database index is an instance `edit` action.
-  const canEditInstance = canOnInstance(
-    PermissionResource.Database,
-    PermissionAction.Edit,
+  // Switching the browsed logical DB is a **read/navigation** action, not an
+  // instance edit. It used to be gated on `database.edit`, which locked
+  // read-only roles out of the selector entirely -- a bug: being allowed to
+  // browse an instance's keyspaces is `browser.view`.
+  const canChangeDbIndex = canOnInstance(
+    PermissionResource.Browser,
+    PermissionAction.View,
   )
+
+  // `undefined` = no index restriction; an array = allow-list (possibly empty).
+  const permittedIndexes = allowedIndexes(PermissionResource.Browser)
+  const hasPermittedIndex =
+    permittedIndexes === undefined || permittedIndexes.length > 0
+  const isIndexAllowed = (index: number) =>
+    permittedIndexes === undefined || permittedIndexes.includes(index)
+
+  const dbIndexTooltip = !canChangeDbIndex
+    ? t('permissions.disabled.tooltip')
+    : permittedIndexes
+      ? t('permissions.allowedIndexes', {
+          indexes: permittedIndexes.join(', '),
+        })
+      : t('instanceHeader.databaseIndex')
 
   useEffect(() => {
     setDbIndex(String(db || 0))
@@ -126,6 +145,21 @@ const InstanceHeader = ({ onChangeDbIndex }: Props) => {
     setIsDbIndexEditing(false)
 
     if (db === +dbIndex) return
+
+    // Refuse an index the server would reject, with a visible reason instead of
+    // a silent 403 later.
+    if (!isIndexAllowed(+dbIndex)) {
+      setDbIndex(String(db || 0))
+      dispatch(
+        addMessageNotification({
+          title: t('instanceHeader.databaseIndex'),
+          message: t('permissions.indexNotAllowed', {
+            indexes: (permittedIndexes ?? []).join(', '),
+          }),
+        }),
+      )
+      return
+    }
 
     dispatch(
       checkDatabaseIndexAction(
@@ -277,11 +311,7 @@ const InstanceHeader = ({ onChangeDbIndex }: Props) => {
                         ) : (
                           <RiTooltip
                             position="bottom"
-                            content={
-                              canEditInstance
-                                ? t('instanceHeader.databaseIndex')
-                                : t('permissions.disabled.tooltip')
-                            }
+                            content={dbIndexTooltip}
                           >
                             <EmptyButton
                               icon={EditIcon}
@@ -291,7 +321,8 @@ const InstanceHeader = ({ onChangeDbIndex }: Props) => {
                               disabled={
                                 isDbIndexDisabled ||
                                 instanceLoading ||
-                                !canEditInstance
+                                !canChangeDbIndex ||
+                                !hasPermittedIndex
                               }
                               data-testid="change-index-btn"
                             >

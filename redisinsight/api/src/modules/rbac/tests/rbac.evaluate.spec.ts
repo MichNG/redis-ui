@@ -524,3 +524,75 @@ describe('frontend-mirror helpers', () => {
     ).toBe(false);
   });
 });
+
+describe('index scope (logical Redis DB allow-list)', () => {
+  const policyOfIndexes = (indexes?: number[]) =>
+    policyOf([
+      {
+        name: 'indexed',
+        scope: { databases: ['*'], ...(indexes ? { indexes } : {}) },
+        subjects: [{ provider: 'oidc', type: 'group', value: '/g' }],
+        permissions: [{ resource: 'browser', actions: ['view'] }],
+      },
+    ])
+  const who = principal('u', ['/g'])
+  const ctx = (index?: number) => ({
+    resource: 'browser' as const,
+    actions: ['view'],
+    index,
+  })
+
+  it('allows an index on the allow-list', () => {
+    expect(evaluateAccess(policyOfIndexes([0, 3]), who, ctx(0)).allowed).toBe(true)
+    expect(evaluateAccess(policyOfIndexes([0, 3]), who, ctx(3)).allowed).toBe(true)
+  })
+
+  it('denies an index outside the allow-list', () => {
+    const result = evaluateAccess(policyOfIndexes([0, 3]), who, ctx(5))
+    expect(result.allowed).toBe(false)
+    expect(result.reason).toBe('no-permission-match')
+  })
+
+  it('leaves the role unrestricted when it declares no indexes', () => {
+    expect(evaluateAccess(policyOfIndexes(), who, ctx(15)).allowed).toBe(true)
+  })
+
+  it('applies no index filter when the request names no index', () => {
+    expect(evaluateAccess(policyOfIndexes([0]), who, ctx(undefined)).allowed).toBe(true)
+  })
+
+  it('lets several roles jointly permit several indexes', () => {
+    const policy = policyOf([
+      {
+        name: 'a',
+        scope: { databases: ['*'], indexes: [0] },
+        subjects: [{ provider: 'oidc', type: 'group', value: '/g1' }],
+        permissions: [{ resource: 'browser', actions: ['view'] }],
+      },
+      {
+        name: 'b',
+        scope: { databases: ['*'], indexes: [3] },
+        subjects: [{ provider: 'oidc', type: 'group', value: '/g2' }],
+        permissions: [{ resource: 'browser', actions: ['view'] }],
+      },
+    ])
+    const both = principal('u', ['/g1', '/g2'])
+    expect(evaluateAccess(policy, both, ctx(0)).allowed).toBe(true)
+    expect(evaluateAccess(policy, both, ctx(3)).allowed).toBe(true)
+    expect(evaluateAccess(policy, both, ctx(7)).allowed).toBe(false)
+  })
+
+  it('rejects a malformed indexes scope at boot', () => {
+    expect(() => policyOfIndexes([-1])).toThrow(/non-negative integers/)
+    expect(() =>
+      policyOf([
+        {
+          name: 'bad',
+          scope: { databases: ['*'], indexes: ['0' as unknown as number] },
+          subjects: [{ provider: 'oidc', type: 'group', value: '/g' }],
+          permissions: [{ resource: 'browser', actions: ['view'] }],
+        },
+      ]),
+    ).toThrow(/non-negative integers/)
+  })
+})

@@ -33,6 +33,11 @@ export interface AccessContext {
    * entitled to a subset of it -- a 403 where a filtered 200 is correct.
    */
   ignoreScope?: boolean;
+  /**
+   * Logical DB index the request targets (`ri-db-index`), when the caller
+   * supplied one. Undefined means "the instance default".
+   */
+  index?: number;
 }
 
 /** The authenticated caller. */
@@ -49,6 +54,14 @@ export interface RbacScope {
   databases?: string[];
   /** Tags are the scalable scoping primitive for a growing Sentinel fleet. */
   tags?: string[];
+  /**
+   * Logical Redis database indexes this role may use (the `SELECT`-able DBs).
+   *
+   * A Redis instance can expose several numbered keyspaces; access to the
+   * instance does not automatically mean access to every keyspace. An empty or
+   * absent list means "no index restriction"; a non-empty list is an allow-list.
+   */
+  indexes?: number[];
 }
 
 export interface RbacSubject {

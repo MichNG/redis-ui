@@ -4,7 +4,7 @@ import { useParams } from 'react-router-dom'
 import { useAppSelector } from 'uiSrc/slices/hooks'
 import { connectedInstanceSelector } from 'uiSrc/slices/instances/instances'
 import { AuthUser, PermissionTarget } from 'uiSrc/slices/interfaces'
-import { tagScopeValues } from 'uiSrc/utils/permissions'
+import { tagScopeValues, allowedIndexesFor } from 'uiSrc/utils/permissions'
 import { usePermissions } from './usePermissions'
 
 /**
@@ -52,6 +52,12 @@ export interface UseInstancePermissions {
   permissionTarget: PermissionTarget
   isRbacEnabled: boolean
   user: AuthUser | null
+  /**
+   * Logical DB indexes the caller may use on the connected instance for a
+   * resource (`undefined` = unrestricted). Lets the DB-index selector offer
+   * only indexes the server will accept.
+   */
+  allowedIndexes: (resource?: string) => number[] | undefined
 }
 
 /**
@@ -64,7 +70,7 @@ export interface UseInstancePermissions {
  * every gated control stays exactly as it is today.
  */
 export const useInstancePermissions = (): UseInstancePermissions => {
-  const { can, isRbacEnabled, user } = usePermissions()
+  const { can, isRbacEnabled, user, permissions } = usePermissions()
   const permissionTarget = usePermissionTarget()
 
   const canOnInstance = useCallback(
@@ -73,5 +79,18 @@ export const useInstancePermissions = (): UseInstancePermissions => {
     [can, permissionTarget],
   )
 
-  return { can, canOnInstance, permissionTarget, isRbacEnabled, user }
+  const allowedIndexes = useCallback(
+    (resource = 'browser') =>
+      allowedIndexesFor(permissions, isRbacEnabled, resource, permissionTarget),
+    [permissions, isRbacEnabled, permissionTarget],
+  )
+
+  return {
+    can,
+    canOnInstance,
+    permissionTarget,
+    isRbacEnabled,
+    user,
+    allowedIndexes,
+  }
 }

@@ -18,6 +18,7 @@ import { AccessTarget, Principal } from 'src/modules/rbac/models/rbac.models';
 import { tagScopeValues } from 'src/modules/rbac/rbac.evaluate';
 import { DatabaseService } from 'src/modules/database/database.service';
 import { SessionMetadata } from 'src/common/models';
+import { API_HEADER_DATABASE_INDEX } from 'src/common/constants/api';
 import config, { Config } from 'src/utils/config';
 
 /**
@@ -67,6 +68,7 @@ export class PermissionGuard implements CanActivate {
     }
 
     const target = await this.resolveTarget(request, principal);
+    const index = this.resolveIndex(request);
 
     for (const permission of required) {
       const accessContext = {
@@ -75,6 +77,7 @@ export class PermissionGuard implements CanActivate {
         target,
         value: permission.value ?? this.resolveValue(request, permission.valueFrom),
         ignoreScope: permission.ignoreScope === true,
+        index,
       };
 
       const result = this.rbacService.evaluate(principal, accessContext);
@@ -90,6 +93,23 @@ export class PermissionGuard implements CanActivate {
     }
 
     return true;
+  }
+
+  /**
+   * Logical DB index the request targets.
+   *
+   * The UI sends it as the `ri-db-index` header (the same header `ClientMetadata`
+   * uses to select the keyspace), so index-level scope can be enforced without
+   * any change to how requests are built.
+   */
+  private resolveIndex(request: Request): number | undefined {
+    const raw = request.headers?.[API_HEADER_DATABASE_INDEX];
+    const value = Array.isArray(raw) ? raw[0] : raw;
+    if (value === undefined || value === null || value === '') {
+      return undefined;
+    }
+    const index = Number(value);
+    return Number.isInteger(index) && index >= 0 ? index : undefined;
   }
 
   /**

@@ -202,3 +202,48 @@ export const tagScopeValues = (
   })
   return values
 }
+
+/**
+ * Logical Redis DB indexes the caller may use for a resource.
+ *
+ * Mirrors the server's index filter: a grant that declares no `indexes` is not
+ * index-restricted, so if ANY applicable grant is unrestricted the answer is
+ * "no restriction" (`undefined`). Otherwise the union of the declared
+ * allow-lists is returned, so several roles can jointly permit several indexes.
+ *
+ * Used to keep the DB-index selector honest: it must not offer an index the
+ * server will refuse.
+ */
+export const allowedIndexesFor = (
+  permissions: AuthPermission[],
+  isRbacEnabled: boolean,
+  resource: string,
+  target?: PermissionTarget,
+): number[] | undefined => {
+  // RBAC off (single-user mode): never restrict.
+  if (!isRbacEnabled) {
+    return undefined
+  }
+
+  const applicable = permissions.filter(
+    (permission) =>
+      permission.resource === resource &&
+      scopeMatches(permission.scope, target),
+  )
+
+  if (applicable.length === 0) {
+    return undefined
+  }
+
+  // An unrestricted grant wins: the server would not filter the index for it.
+  if (applicable.some((permission) => !permission.scope?.indexes?.length)) {
+    return undefined
+  }
+
+  const union = new Set<number>()
+  applicable.forEach((permission) =>
+    permission.scope.indexes?.forEach((index) => union.add(index)),
+  )
+
+  return Array.from(union).sort((a, b) => a - b)
+}

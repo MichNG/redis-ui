@@ -234,6 +234,18 @@ const compileRole = (role: RbacRole): CompiledRole => {
   if (scope.tags !== undefined) {
     assert(Array.isArray(scope.tags), `role "${role.name}": scope.tags must be an array`);
   }
+  if (scope.indexes !== undefined) {
+    assert(
+      Array.isArray(scope.indexes),
+      `role "${role.name}": scope.indexes must be an array of numbers`,
+    );
+    scope.indexes.forEach((index) => {
+      assert(
+        Number.isInteger(index) && index >= 0,
+        `role "${role.name}": scope.indexes entries must be non-negative integers`,
+      );
+    });
+  }
 
   return {
     ...role,

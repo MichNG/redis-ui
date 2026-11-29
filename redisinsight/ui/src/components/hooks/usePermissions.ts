@@ -2,7 +2,7 @@ import { useCallback } from 'react'
 import { useAppSelector } from 'uiSrc/slices/hooks'
 import { authSelector } from 'uiSrc/slices/auth/auth'
 import { hasPermission } from 'uiSrc/utils/permissions'
-import { AuthUser, PermissionTarget } from 'uiSrc/slices/interfaces'
+import { AuthPermission, AuthUser, PermissionTarget } from 'uiSrc/slices/interfaces'
 
 export interface UsePermissions {
   can: (
@@ -12,6 +12,8 @@ export interface UsePermissions {
   ) => boolean
   isRbacEnabled: boolean
   user: AuthUser | null
+  /** Raw effective grants from `GET /api/auth/me`, for scope-aware helpers. */
+  permissions: AuthPermission[]
 }
 
 /**
@@ -30,5 +32,5 @@ export const usePermissions = (): UsePermissions => {
     [permissions, rbacEnabled],
   )
 
-  return { can, isRbacEnabled: rbacEnabled, user }
+  return { can, isRbacEnabled: rbacEnabled, user, permissions }
 }
