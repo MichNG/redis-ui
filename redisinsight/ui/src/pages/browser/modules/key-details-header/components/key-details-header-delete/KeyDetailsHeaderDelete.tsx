@@ -50,7 +50,7 @@ const KeyDetailsHeaderDelete = ({ onDelete }: Props) => {
   const canDelete = canOnInstance(
     PermissionResource.Browser,
     PermissionAction.Delete,
-    keyProp,
+    keyProp ?? undefined,
   )
 
   const tooltipContent = formatLongName(keyProp || '')

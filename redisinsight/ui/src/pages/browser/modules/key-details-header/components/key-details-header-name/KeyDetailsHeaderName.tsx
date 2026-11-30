@@ -82,7 +82,7 @@ const KeyDetailsHeaderName = ({ onEditKey }: Props) => {
   const canEditKey = canOnInstance(
     PermissionResource.Browser,
     PermissionAction.Edit,
-    keyProp,
+    keyProp ?? undefined,
   )
 
   useEffect(() => {

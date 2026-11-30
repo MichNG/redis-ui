@@ -159,7 +159,7 @@ export class DatabaseImportService {
         throw new UnableToParseDatabaseImportFileException(filename);
       }
 
-      let response = {
+      let response: DatabaseImportResponse = {
         total: items.length,
         success: [],
         partial: [],
@@ -422,7 +422,7 @@ export class DatabaseImportService {
    * @param file
    */
   static parseFile(file: ImportFileType): any {
-    const data = file?.buffer?.toString();
+    const data = file?.buffer?.toString() || '';
 
     let databases = DatabaseImportService.parseJson(data);
 

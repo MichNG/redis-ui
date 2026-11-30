@@ -335,7 +335,7 @@ export const normalizeClusterEntry = async (
   }
 
   // Remove undefined keys so validation sees an explicit object.
-  Object.keys(database).forEach((key) => {
+  (Object.keys(database) as Array<keyof Database>).forEach((key) => {
     if (database[key] === undefined) {
       delete database[key];
     }
@@ -358,7 +358,9 @@ export const discoverFileDatabasesToAdd = async (
   try {
     if (await pathExists(path)) {
       const raw = (await readFile(path, 'utf8')).toString();
-      const parsed = /\.ya?ml$/i.test(path) ? parseYaml(raw) : JSON.parse(raw);
+      const parsed: any = /\.ya?ml$/i.test(path)
+        ? parseYaml(raw)
+        : JSON.parse(raw);
 
       let entries: any[] = [];
       if (Array.isArray(parsed)) {
