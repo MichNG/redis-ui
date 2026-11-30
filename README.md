@@ -78,9 +78,7 @@ See [`dev-environment/`](dev-environment/) for the stand, the test harnesses and
 ## Configuration
 
 Settings may be provided in a YAML file (preferred, Feature-Form-style) or as
-per-field environment variables; see
-[`internal-design-notes/architecture/00-ARCHITECTURE.md`](internal-design-notes/architecture/00-ARCHITECTURE.md)
-for the full rationale.
+per-field environment variables.
 
 ### Authentication
 
@@ -246,20 +244,6 @@ at this fork.
 
 ---
 
-## Documentation
-
-Everything is in [`internal-design-notes/`](internal-design-notes/):
-
-| Document | Contents |
-| --- | --- |
-| [Reverse engineering](internal-design-notes/analysis/01-kafka-ui-rbac-oidc-reverse-engineering.md) | the RBAC/OIDC model this fork is based on (provectus/kafka-ui), file by file |
-| [Target recon](internal-design-notes/analysis/02-redisinsight-backend-recon.md) | RedisInsight backend integration points |
-| [Architecture](internal-design-notes/architecture/00-ARCHITECTURE.md) | identity, authorization, scoping, enforcement, failure modes, trade-offs |
-| [Implementation plan](internal-design-notes/plan/00-IMPLEMENTATION-PLAN.md) | phased, file-by-file plan |
-| [Engineering reports](internal-design-notes/reports/00-SUMMARY.md) | integration / load / chaos / browser results, and the findings register |
-
----
-
 ## Testing
 
 | Suite | Command | Scope |
@@ -271,8 +255,8 @@ Everything is in [`internal-design-notes/`](internal-design-notes/):
 | Chaos | `node dev-environment/tests/chaos/run.mjs all` | IdP outage, Sentinel failover, latency |
 | Browser | `node dev-environment/tests/browser/run.mjs` (Playwright) | sign-out, auth gate, permission-aware UI |
 
-The browser suite exists because two of the defects found during development were invisible to
-jsdom — see [report 06](internal-design-notes/reports/06-enforcement-and-ui-gating.md).
+The browser suite exists because some of the defects found during development were invisible to
+jsdom.
 
 ---
 
