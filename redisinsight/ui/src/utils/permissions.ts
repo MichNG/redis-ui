@@ -1,7 +1,4 @@
-import {
-  AuthPermission,
-  PermissionTarget,
-} from 'uiSrc/slices/interfaces/auth'
+import { AuthPermission, PermissionTarget } from 'uiSrc/slices/interfaces/auth'
 
 /**
  * Client-side mirror of the server RBAC evaluation
@@ -83,7 +80,10 @@ export const scopeMatches = (
 
     if (entry.startsWith(REGEX_SCOPE_PREFIX)) {
       const pattern = safeRegExp(entry.slice(REGEX_SCOPE_PREFIX.length))
-      if (pattern && ((id && pattern.test(id)) || (name && pattern.test(name)))) {
+      if (
+        pattern &&
+        ((id && pattern.test(id)) || (name && pattern.test(name)))
+      ) {
         return true
       }
       continue

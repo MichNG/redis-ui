@@ -1,5 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { randomUrlSafe, signValue, verifySignedValue } from 'src/modules/auth/oidc/jwt.util';
+import {
+  randomUrlSafe,
+  signValue,
+  verifySignedValue,
+} from 'src/modules/auth/oidc/jwt.util';
 import { OidcResolvedConfig } from 'src/modules/auth/oidc/oidc.config';
 
 export interface OidcSession {

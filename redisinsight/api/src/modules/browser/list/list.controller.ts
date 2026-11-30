@@ -55,7 +55,11 @@ export class ListController extends BrowserBaseController {
   @ApiRedisParams()
   @ApiBody({ type: CreateListWithExpireDto })
   @ApiQueryRedisStringEncoding()
-  @RequirePermissions({ resource: 'browser', actions: ['create'], valueFrom: 'body.keyName' })
+  @RequirePermissions({
+    resource: 'browser',
+    actions: ['create'],
+    valueFrom: 'body.keyName',
+  })
   async createList(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: CreateListWithExpireDto,
@@ -76,7 +80,11 @@ export class ListController extends BrowserBaseController {
     ],
   })
   @ApiQueryRedisStringEncoding()
-  @RequirePermissions({ resource: 'browser', actions: ['edit'], valueFrom: 'body.keyName' })
+  @RequirePermissions({
+    resource: 'browser',
+    actions: ['edit'],
+    valueFrom: 'body.keyName',
+  })
   async pushElement(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: PushElementToListDto,
@@ -96,7 +104,11 @@ export class ListController extends BrowserBaseController {
     type: GetListElementsResponse,
   })
   @ApiQueryRedisStringEncoding()
-  @RequirePermissions({ resource: 'browser', actions: ['view'], valueFrom: 'body.keyName' })
+  @RequirePermissions({
+    resource: 'browser',
+    actions: ['view'],
+    valueFrom: 'body.keyName',
+  })
   async getElements(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: GetListElementsDto,
@@ -115,7 +127,11 @@ export class ListController extends BrowserBaseController {
   })
   @ApiBody({ type: SetListElementDto })
   @ApiQueryRedisStringEncoding()
-  @RequirePermissions({ resource: 'browser', actions: ['edit'], valueFrom: 'body.keyName' })
+  @RequirePermissions({
+    resource: 'browser',
+    actions: ['edit'],
+    valueFrom: 'body.keyName',
+  })
   async updateElement(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: SetListElementDto,
@@ -145,7 +161,11 @@ export class ListController extends BrowserBaseController {
     ],
   })
   @ApiQueryRedisStringEncoding()
-  @RequirePermissions({ resource: 'browser', actions: ['view'], valueFrom: 'body.keyName' })
+  @RequirePermissions({
+    resource: 'browser',
+    actions: ['view'],
+    valueFrom: 'body.keyName',
+  })
   async getElement(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Param('index') index: number,
@@ -168,7 +188,11 @@ export class ListController extends BrowserBaseController {
     ],
   })
   @ApiQueryRedisStringEncoding()
-  @RequirePermissions({ resource: 'browser', actions: ['delete'], valueFrom: 'body.keyName' })
+  @RequirePermissions({
+    resource: 'browser',
+    actions: ['delete'],
+    valueFrom: 'body.keyName',
+  })
   async deleteElement(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: DeleteListElementsDto,

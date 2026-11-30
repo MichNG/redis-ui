@@ -9,7 +9,16 @@
 
 export const RBAC_RESOURCES = {
   app_config: ['view', 'edit'],
-  database: ['view', 'connect', 'create', 'edit', 'delete', 'test', 'export', 'import'],
+  database: [
+    'view',
+    'connect',
+    'create',
+    'edit',
+    'delete',
+    'test',
+    'export',
+    'import',
+  ],
   sentinel: ['view', 'discover', 'create'],
   certificate: ['view', 'create', 'delete'],
   browser: ['view', 'create', 'edit', 'delete'],
@@ -31,7 +40,9 @@ export const RBAC_RESOURCES = {
 
 export type RbacResource = keyof typeof RBAC_RESOURCES;
 
-export const RBAC_RESOURCE_NAMES = Object.keys(RBAC_RESOURCES) as RbacResource[];
+export const RBAC_RESOURCE_NAMES = Object.keys(
+  RBAC_RESOURCES,
+) as RbacResource[];
 
 export type RbacAction = string;
 
@@ -46,7 +57,13 @@ export const ALL_ACTIONS = 'ALL';
  * Rather than hard-coding one convention, the policy declares how to interpret
  * each subject value.
  */
-export const SUBJECT_MATCH_MODES = ['exact', 'path', 'leaf', 'glob', 'regex'] as const;
+export const SUBJECT_MATCH_MODES = [
+  'exact',
+  'path',
+  'leaf',
+  'glob',
+  'regex',
+] as const;
 
 export type SubjectMatchMode = (typeof SUBJECT_MATCH_MODES)[number];
 

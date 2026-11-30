@@ -128,7 +128,9 @@ export class AppModule implements OnModuleInit, NestModule {
     // `res.locals.session.data` contract ({userId, accountId, sessionId});
     // only the source of the identity differs.
     const identityMiddleware =
-      AUTH_CONFIG.mode === 'oidc' ? OidcAuthMiddleware : SingleUserAuthMiddleware;
+      AUTH_CONFIG.mode === 'oidc'
+        ? OidcAuthMiddleware
+        : SingleUserAuthMiddleware;
 
     consumer
       .apply(identityMiddleware)

@@ -44,7 +44,11 @@ export class SetController extends BrowserBaseController {
     description: 'Set key created successfully',
   })
   @ApiQueryRedisStringEncoding()
-  @RequirePermissions({ resource: 'browser', actions: ['create'], valueFrom: 'body.keyName' })
+  @RequirePermissions({
+    resource: 'browser',
+    actions: ['create'],
+    valueFrom: 'body.keyName',
+  })
   async createSet(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: CreateSetWithExpireDto,
@@ -65,7 +69,11 @@ export class SetController extends BrowserBaseController {
     type: GetSetMembersResponse,
   })
   @ApiQueryRedisStringEncoding()
-  @RequirePermissions({ resource: 'browser', actions: ['view'], valueFrom: 'body.keyName' })
+  @RequirePermissions({
+    resource: 'browser',
+    actions: ['view'],
+    valueFrom: 'body.keyName',
+  })
   async getMembers(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: GetSetMembersDto,
@@ -83,7 +91,11 @@ export class SetController extends BrowserBaseController {
     description: 'Members added to set successfully',
   })
   @ApiQueryRedisStringEncoding()
-  @RequirePermissions({ resource: 'browser', actions: ['edit'], valueFrom: 'body.keyName' })
+  @RequirePermissions({
+    resource: 'browser',
+    actions: ['edit'],
+    valueFrom: 'body.keyName',
+  })
   async addMembers(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: AddMembersToSetDto,
@@ -102,7 +114,11 @@ export class SetController extends BrowserBaseController {
     type: DeleteMembersFromSetResponse,
   })
   @ApiQueryRedisStringEncoding()
-  @RequirePermissions({ resource: 'browser', actions: ['delete'], valueFrom: 'body.keyName' })
+  @RequirePermissions({
+    resource: 'browser',
+    actions: ['delete'],
+    valueFrom: 'body.keyName',
+  })
   async deleteMembers(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: DeleteMembersFromSetDto,

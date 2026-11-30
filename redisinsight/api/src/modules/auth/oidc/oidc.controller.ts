@@ -11,9 +11,7 @@ import {
 import { Request, Response } from 'express';
 import { Public } from 'src/common/decorators/public.decorator';
 import { RequirePermissions } from 'src/common/decorators/require-permission.decorator';
-import {
-  OidcService,
-} from 'src/modules/auth/oidc/oidc.service';
+import { OidcService } from 'src/modules/auth/oidc/oidc.service';
 import { OidcSessionStore } from 'src/modules/auth/oidc/session.store';
 import { parseCookies, serializeCookie } from 'src/modules/auth/oidc/jwt.util';
 import { isOidcMode } from 'src/modules/auth/oidc/oidc.config';
@@ -53,12 +51,18 @@ export class OidcController {
 
   @Public()
   @Get('login')
-  login(@Req() req: Request, @Res() res: Response, @Query('returnTo') returnTo?: string) {
+  login(
+    @Req() req: Request,
+    @Res() res: Response,
+    @Query('returnTo') returnTo?: string,
+  ) {
     if (!isOidcMode()) {
       return res.redirect('/');
     }
 
-    const { url, txnCookie } = this.oidcService.buildAuthorizationRequest(returnTo || '/');
+    const { url, txnCookie } = this.oidcService.buildAuthorizationRequest(
+      returnTo || '/',
+    );
 
     res.setHeader(
       'Set-Cookie',
@@ -91,11 +95,15 @@ export class OidcController {
     // The transaction cookie is single-use regardless of the outcome.
     res.setHeader(
       'Set-Cookie',
-      serializeCookie(this.oidcService.settings.txnCookieName, '', { maxAge: 0 }),
+      serializeCookie(this.oidcService.settings.txnCookieName, '', {
+        maxAge: 0,
+      }),
     );
 
     if (error) {
-      this.logger.warn(`IdP returned an error: ${error} (${errorDescription ?? ''})`);
+      this.logger.warn(
+        `IdP returned an error: ${error} (${errorDescription ?? ''})`,
+      );
       return res.redirect(`/?authError=${encodeURIComponent(error)}`);
     }
 
@@ -114,7 +122,10 @@ export class OidcController {
     }
 
     try {
-      const session = await this.oidcService.completeAuthorization(code, transaction);
+      const session = await this.oidcService.completeAuthorization(
+        code,
+        transaction,
+      );
 
       res.setHeader('Set-Cookie', [
         serializeCookie(
@@ -136,7 +147,9 @@ export class OidcController {
       return res.redirect(transaction.returnTo || '/');
     } catch (authError) {
       // Never leak token material; the message is an OIDC/validation error only.
-      this.logger.error(`auth.login.fail reason=${(authError as Error).message}`);
+      this.logger.error(
+        `auth.login.fail reason=${(authError as Error).message}`,
+      );
       return res.redirect(
         `/?authError=${encodeURIComponent((authError as Error).message)}`,
       );

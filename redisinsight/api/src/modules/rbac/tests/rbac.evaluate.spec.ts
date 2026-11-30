@@ -83,13 +83,17 @@ describe('compilePolicy validation (fail-fast at boot)', () => {
 
   it('rejects an unknown resource', () => {
     expect(() =>
-      policyOf([role({ permissions: [{ resource: 'nope', actions: ['view'] }] })]),
+      policyOf([
+        role({ permissions: [{ resource: 'nope', actions: ['view'] }] }),
+      ]),
     ).toThrow(/unknown resource/i);
   });
 
   it('rejects an unknown action for a known resource', () => {
     expect(() =>
-      policyOf([role({ permissions: [{ resource: 'database', actions: ['fly'] }] })]),
+      policyOf([
+        role({ permissions: [{ resource: 'database', actions: ['fly'] }] }),
+      ]),
     ).toThrow(/unknown action/i);
   });
 
@@ -97,7 +101,9 @@ describe('compilePolicy validation (fail-fast at boot)', () => {
     expect(() =>
       policyOf([
         role({
-          subjects: [{ provider: 'oidc', type: 'group', value: '/g', match: 'fuzzy' }],
+          subjects: [
+            { provider: 'oidc', type: 'group', value: '/g', match: 'fuzzy' },
+          ],
         }),
       ]),
     ).toThrow(/subject\.match/);
@@ -106,18 +112,28 @@ describe('compilePolicy validation (fail-fast at boot)', () => {
   it('rejects an uncompilable value regex', () => {
     expect(() =>
       policyOf([
-        role({ permissions: [{ resource: 'browser', value: '([', actions: ['view'] }] }),
+        role({
+          permissions: [
+            { resource: 'browser', value: '([', actions: ['view'] },
+          ],
+        }),
       ]),
     ).toThrow(/invalid value regex/i);
   });
 
   it('rejects duplicate role names', () => {
-    expect(() => policyOf([role({}), role({})])).toThrow(/duplicate role name/i);
+    expect(() => policyOf([role({}), role({})])).toThrow(
+      /duplicate role name/i,
+    );
   });
 
   it('requires at least one subject and one permission', () => {
-    expect(() => policyOf([role({ subjects: [] })])).toThrow(/at least one subject/);
-    expect(() => policyOf([role({ permissions: [] })])).toThrow(/at least one permission/);
+    expect(() => policyOf([role({ subjects: [] })])).toThrow(
+      /at least one subject/,
+    );
+    expect(() => policyOf([role({ permissions: [] })])).toThrow(
+      /at least one permission/,
+    );
   });
 });
 
@@ -178,18 +194,26 @@ describe('evaluateAccess', () => {
       ]);
 
     it('exact: matches a full path claim', () => {
-      const result = evaluateAccess(policyFor('exact'), principal('alice', ['/ri-admin']), {
-        resource: 'database',
-        actions: ['view'],
-      });
+      const result = evaluateAccess(
+        policyFor('exact'),
+        principal('alice', ['/ri-admin']),
+        {
+          resource: 'database',
+          actions: ['view'],
+        },
+      );
       expect(result.allowed).toBe(true);
     });
 
     it('exact: rejects a nested group whose leaf happens to match', () => {
-      const result = evaluateAccess(policyFor('exact'), principal('dave', ['/other/ri-admin']), {
-        resource: 'database',
-        actions: ['view'],
-      });
+      const result = evaluateAccess(
+        policyFor('exact'),
+        principal('dave', ['/other/ri-admin']),
+        {
+          resource: 'database',
+          actions: ['view'],
+        },
+      );
       expect(result.allowed).toBe(false);
     });
 
@@ -197,19 +221,27 @@ describe('evaluateAccess', () => {
       // Keycloak emits the full group path when full.path=true.
       const full = policyFor('path', '/sentinel-alpha/ri-alpha-admin');
       expect(
-        evaluateAccess(full, principal('dave', ['/sentinel-alpha/ri-alpha-admin']), {
-          resource: 'database',
-          actions: ['view'],
-        }).allowed,
+        evaluateAccess(
+          full,
+          principal('dave', ['/sentinel-alpha/ri-alpha-admin']),
+          {
+            resource: 'database',
+            actions: ['view'],
+          },
+        ).allowed,
       ).toBe(true);
 
       // The same grant can also be expressed with just the role segment.
       const bare = policyFor('path', 'ri-alpha-admin');
       expect(
-        evaluateAccess(bare, principal('dave', ['/sentinel-alpha/ri-alpha-admin']), {
-          resource: 'database',
-          actions: ['view'],
-        }).allowed,
+        evaluateAccess(
+          bare,
+          principal('dave', ['/sentinel-alpha/ri-alpha-admin']),
+          {
+            resource: 'database',
+            actions: ['view'],
+          },
+        ).allowed,
       ).toBe(true);
     });
 
@@ -260,47 +292,68 @@ describe('evaluateAccess', () => {
 
     it('wildcard allows every instance', () => {
       expect(
-        evaluateAccess(scoped({ databases: ['*'] }), who, ctx({ databaseName: 'anything' }))
-          .allowed,
+        evaluateAccess(
+          scoped({ databases: ['*'] }),
+          who,
+          ctx({ databaseName: 'anything' }),
+        ).allowed,
       ).toBe(true);
     });
 
     it('matches an exact instance name (case-insensitively)', () => {
       expect(
-        evaluateAccess(scoped({ databases: ['sentinel-alpha'] }), who, ctx({ databaseName: 'Sentinel-Alpha' }))
-          .allowed,
+        evaluateAccess(
+          scoped({ databases: ['sentinel-alpha'] }),
+          who,
+          ctx({ databaseName: 'Sentinel-Alpha' }),
+        ).allowed,
       ).toBe(true);
     });
 
     it('matches a glob instance name', () => {
       expect(
-        evaluateAccess(scoped({ databases: ['prod-*'] }), who, ctx({ databaseName: 'prod-eu-1' }))
-          .allowed,
+        evaluateAccess(
+          scoped({ databases: ['prod-*'] }),
+          who,
+          ctx({ databaseName: 'prod-eu-1' }),
+        ).allowed,
       ).toBe(true);
       expect(
-        evaluateAccess(scoped({ databases: ['prod-*'] }), who, ctx({ databaseName: 'dev-eu-1' }))
-          .allowed,
+        evaluateAccess(
+          scoped({ databases: ['prod-*'] }),
+          who,
+          ctx({ databaseName: 'dev-eu-1' }),
+        ).allowed,
       ).toBe(false);
     });
 
     it('matches a re: prefixed regex against the id or name', () => {
       expect(
-        evaluateAccess(scoped({ databases: ['re:^sentinel-(alpha|beta)$'] }), who, ctx({ databaseName: 'sentinel-beta' }))
-          .allowed,
+        evaluateAccess(
+          scoped({ databases: ['re:^sentinel-(alpha|beta)$'] }),
+          who,
+          ctx({ databaseName: 'sentinel-beta' }),
+        ).allowed,
       ).toBe(true);
     });
 
     it('matches an exact instance id', () => {
       expect(
-        evaluateAccess(scoped({ databases: ['abc-123'] }), who, ctx({ databaseId: 'abc-123' }))
-          .allowed,
+        evaluateAccess(
+          scoped({ databases: ['abc-123'] }),
+          who,
+          ctx({ databaseId: 'abc-123' }),
+        ).allowed,
       ).toBe(true);
     });
 
     it('matches by tag (the scalable primitive for a growing fleet)', () => {
       expect(
-        evaluateAccess(scoped({ tags: ['production'] }), who, ctx({ tags: ['Production', 'eu'] }))
-          .allowed,
+        evaluateAccess(
+          scoped({ tags: ['production'] }),
+          who,
+          ctx({ tags: ['Production', 'eu'] }),
+        ).allowed,
       ).toBe(true);
     });
 
@@ -323,17 +376,20 @@ describe('evaluateAccess', () => {
           permissions: [{ resource: 'database', actions: ['view'] }],
         },
       ]);
-      const who = principal('u', ['/g']);
+      const subject = principal('u', ['/g']);
 
       // Without a concrete instance the scoped role cannot be evaluated...
       expect(
-        evaluateAccess(scopedToAlpha, who, { resource: 'database', actions: ['view'] }).allowed,
+        evaluateAccess(scopedToAlpha, subject, {
+          resource: 'database',
+          actions: ['view'],
+        }).allowed,
       ).toBe(false);
 
       // ...but a collection route may ask "could this principal see anything?"
       // and then filter the result set per item.
       expect(
-        evaluateAccess(scopedToAlpha, who, {
+        evaluateAccess(scopedToAlpha, subject, {
           resource: 'database',
           actions: ['view'],
           ignoreScope: true,
@@ -345,7 +401,11 @@ describe('evaluateAccess', () => {
       const result = evaluateAccess(
         scoped({ databases: ['sentinel-alpha'] }),
         who,
-        { resource: 'app_config', actions: ['edit'], target: { databaseName: 'other' } },
+        {
+          resource: 'app_config',
+          actions: ['edit'],
+          target: { databaseName: 'other' },
+        },
       );
       // The role grants no app_config permission, so this is a permission
       // mismatch rather than a scope mismatch.
@@ -439,28 +499,37 @@ describe('evaluateAccess', () => {
         name: 'r',
         scope: { databases: ['*'] },
         subjects: [{ provider: 'oidc', type: 'group', value: '/g' }],
-        permissions: [{ resource: 'browser', value: 'prod:.*', actions: ['view'] }],
+        permissions: [
+          { resource: 'browser', value: 'prod:.*', actions: ['view'] },
+        ],
       },
     ]);
     const who = principal('u', ['/g']);
 
     it('matches a full value', () => {
       expect(
-        evaluateAccess(policy, who, { resource: 'browser', actions: ['view'], value: 'prod:1' })
-          .allowed,
+        evaluateAccess(policy, who, {
+          resource: 'browser',
+          actions: ['view'],
+          value: 'prod:1',
+        }).allowed,
       ).toBe(true);
     });
 
     it('does not match a partial value (anchored, unlike RegExp.test)', () => {
       expect(
-        evaluateAccess(policy, who, { resource: 'browser', actions: ['view'], value: 'xprod:1' })
-          .allowed,
+        evaluateAccess(policy, who, {
+          resource: 'browser',
+          actions: ['view'],
+          value: 'xprod:1',
+        }).allowed,
       ).toBe(false);
     });
 
     it('applies no value restriction when the context has no value', () => {
       expect(
-        evaluateAccess(policy, who, { resource: 'browser', actions: ['view'] }).allowed,
+        evaluateAccess(policy, who, { resource: 'browser', actions: ['view'] })
+          .allowed,
       ).toBe(true);
     });
   });
@@ -475,7 +544,9 @@ describe('tagScopeValues', () => {
   });
 
   it('skips malformed tags and empty values', () => {
-    expect(tagScopeValues([{ value: 'orphan' }, { key: 'env' }])).toEqual(['env']);
+    expect(tagScopeValues([{ value: 'orphan' }, { key: 'env' }])).toEqual([
+      'env',
+    ]);
     expect(tagScopeValues(undefined)).toEqual([]);
   });
 });
@@ -491,18 +562,30 @@ describe('frontend-mirror helpers', () => {
     {
       name: 'workspace_admin',
       scope: { databases: ['sentinel-alpha'] },
-      subjects: [{ provider: 'oidc', type: 'group', value: '/sentinel-alpha/ri-alpha-admin', match: 'path' }],
+      subjects: [
+        {
+          provider: 'oidc',
+          type: 'group',
+          value: '/sentinel-alpha/ri-alpha-admin',
+          match: 'path',
+        },
+      ],
       permissions: [{ resource: 'database', actions: ['ALL'] }],
     },
   ]);
 
   it('reports the roles of a principal', () => {
-    expect(rolesOf(policy, principal('bob', ['/ri-viewer']))).toEqual(['viewer']);
+    expect(rolesOf(policy, principal('bob', ['/ri-viewer']))).toEqual([
+      'viewer',
+    ]);
     expect(rolesOf(policy, principal('erin', []))).toEqual([]);
   });
 
   it('reports effective permissions with their scope', () => {
-    const permissions = effectivePermissionsOf(policy, principal('dave', ['/sentinel-alpha/ri-alpha-admin']));
+    const permissions = effectivePermissionsOf(
+      policy,
+      principal('dave', ['/sentinel-alpha/ri-alpha-admin']),
+    );
     expect(permissions).toHaveLength(1);
     expect(permissions[0].role).toBe('workspace_admin');
     expect(permissions[0].scope).toEqual({ databases: ['sentinel-alpha'] });
@@ -534,32 +617,38 @@ describe('index scope (logical Redis DB allow-list)', () => {
         subjects: [{ provider: 'oidc', type: 'group', value: '/g' }],
         permissions: [{ resource: 'browser', actions: ['view'] }],
       },
-    ])
-  const who = principal('u', ['/g'])
+    ]);
+  const who = principal('u', ['/g']);
   const ctx = (index?: number) => ({
     resource: 'browser' as const,
     actions: ['view'],
     index,
-  })
+  });
 
   it('allows an index on the allow-list', () => {
-    expect(evaluateAccess(policyOfIndexes([0, 3]), who, ctx(0)).allowed).toBe(true)
-    expect(evaluateAccess(policyOfIndexes([0, 3]), who, ctx(3)).allowed).toBe(true)
-  })
+    expect(evaluateAccess(policyOfIndexes([0, 3]), who, ctx(0)).allowed).toBe(
+      true,
+    );
+    expect(evaluateAccess(policyOfIndexes([0, 3]), who, ctx(3)).allowed).toBe(
+      true,
+    );
+  });
 
   it('denies an index outside the allow-list', () => {
-    const result = evaluateAccess(policyOfIndexes([0, 3]), who, ctx(5))
-    expect(result.allowed).toBe(false)
-    expect(result.reason).toBe('no-permission-match')
-  })
+    const result = evaluateAccess(policyOfIndexes([0, 3]), who, ctx(5));
+    expect(result.allowed).toBe(false);
+    expect(result.reason).toBe('no-permission-match');
+  });
 
   it('leaves the role unrestricted when it declares no indexes', () => {
-    expect(evaluateAccess(policyOfIndexes(), who, ctx(15)).allowed).toBe(true)
-  })
+    expect(evaluateAccess(policyOfIndexes(), who, ctx(15)).allowed).toBe(true);
+  });
 
   it('applies no index filter when the request names no index', () => {
-    expect(evaluateAccess(policyOfIndexes([0]), who, ctx(undefined)).allowed).toBe(true)
-  })
+    expect(
+      evaluateAccess(policyOfIndexes([0]), who, ctx(undefined)).allowed,
+    ).toBe(true);
+  });
 
   it('lets several roles jointly permit several indexes', () => {
     const policy = policyOf([
@@ -575,15 +664,15 @@ describe('index scope (logical Redis DB allow-list)', () => {
         subjects: [{ provider: 'oidc', type: 'group', value: '/g2' }],
         permissions: [{ resource: 'browser', actions: ['view'] }],
       },
-    ])
-    const both = principal('u', ['/g1', '/g2'])
-    expect(evaluateAccess(policy, both, ctx(0)).allowed).toBe(true)
-    expect(evaluateAccess(policy, both, ctx(3)).allowed).toBe(true)
-    expect(evaluateAccess(policy, both, ctx(7)).allowed).toBe(false)
-  })
+    ]);
+    const both = principal('u', ['/g1', '/g2']);
+    expect(evaluateAccess(policy, both, ctx(0)).allowed).toBe(true);
+    expect(evaluateAccess(policy, both, ctx(3)).allowed).toBe(true);
+    expect(evaluateAccess(policy, both, ctx(7)).allowed).toBe(false);
+  });
 
   it('rejects a malformed indexes scope at boot', () => {
-    expect(() => policyOfIndexes([-1])).toThrow(/non-negative integers/)
+    expect(() => policyOfIndexes([-1])).toThrow(/non-negative integers/);
     expect(() =>
       policyOf([
         {
@@ -593,6 +682,6 @@ describe('index scope (logical Redis DB allow-list)', () => {
           permissions: [{ resource: 'browser', actions: ['view'] }],
         },
       ]),
-    ).toThrow(/non-negative integers/)
-  })
-})
+    ).toThrow(/non-negative integers/);
+  });
+});

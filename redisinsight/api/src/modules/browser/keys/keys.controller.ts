@@ -100,7 +100,11 @@ export class KeysController {
     },
   })
   @ApiQueryRedisStringEncoding()
-  @RequirePermissions({ resource: 'browser', actions: ['view'], valueFrom: 'body.keyName' })
+  @RequirePermissions({
+    resource: 'browser',
+    actions: ['view'],
+    valueFrom: 'body.keyName',
+  })
   async getKeyInfo(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: GetKeyInfoDto,
@@ -138,7 +142,11 @@ export class KeysController {
     type: RenameKeyResponse,
   })
   @ApiQueryRedisStringEncoding()
-  @RequirePermissions({ resource: 'browser', actions: ['edit'], valueFrom: 'body.keyName' })
+  @RequirePermissions({
+    resource: 'browser',
+    actions: ['edit'],
+    valueFrom: 'body.keyName',
+  })
   async renameKey(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: RenameKeyDto,
@@ -155,7 +163,11 @@ export class KeysController {
     type: KeyTtlResponse,
   })
   @ApiQueryRedisStringEncoding()
-  @RequirePermissions({ resource: 'browser', actions: ['edit'], valueFrom: 'body.keyName' })
+  @RequirePermissions({
+    resource: 'browser',
+    actions: ['edit'],
+    valueFrom: 'body.keyName',
+  })
   async updateTtl(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: UpdateKeyTtlDto,

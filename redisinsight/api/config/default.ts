@@ -168,10 +168,10 @@ export default {
     // Feature Form: principals granted global_admin at startup (consumed by
     // the RBAC service to seed the built-in global_admin role).
     bootstrapGlobalAdmins: undefined as
-      | Array<{ principalType: string; principalID: string }>
-      | undefined,
+      Array<{ principalType: string; principalID: string }> | undefined,
     cacheTTLSeconds: parseInt(process.env.RI_AUTH_CACHE_TTL_SECONDS, 10) || 60,
-    cacheMaxEntries: parseInt(process.env.RI_AUTH_CACHE_MAX_ENTRIES, 10) || 1024,
+    cacheMaxEntries:
+      parseInt(process.env.RI_AUTH_CACHE_MAX_ENTRIES, 10) || 1024,
     sessionSecret: process.env.RI_SESSION_SECRET,
     sessionTtlSec: parseInt(process.env.RI_SESSION_TTL_SECONDS, 10) || 3600,
     cookieName: process.env.RI_SESSION_COOKIE || 'ri_session',

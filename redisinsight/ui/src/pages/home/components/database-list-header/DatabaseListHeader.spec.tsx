@@ -11,10 +11,7 @@ import {
 } from 'uiSrc/utils/test-utils'
 import { Environment } from 'apiClient'
 import { appFeatureFlagsFeaturesSelector } from 'uiSrc/slices/app/features'
-import {
-  ConnectionType,
-  Instance,
-} from 'uiSrc/slices/interfaces'
+import { ConnectionType, Instance } from 'uiSrc/slices/interfaces'
 import { DatabaseListColumn } from 'uiSrc/constants'
 import {
   instancesSelector,

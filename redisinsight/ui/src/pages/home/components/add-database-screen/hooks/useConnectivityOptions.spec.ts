@@ -61,9 +61,6 @@ describe('useConnectivityOptions', () => {
     expect(azureOption).toBeUndefined()
   })
 
-
-
-
   it('should use onClickOption for non-Azure options', () => {
     mockedIsAzureEntraIdEnabledSelector.mockReturnValue(true)
 
@@ -80,7 +77,6 @@ describe('useConnectivityOptions', () => {
     expect(mockOnClickOption).toHaveBeenCalledWith(AddDbType.sentinel)
     expect(mockInitiateLogin).not.toHaveBeenCalled()
   })
-
 
   it('should return loading = false for non-Azure options', () => {
     mockedIsAzureEntraIdEnabledSelector.mockReturnValue(true)
@@ -120,7 +116,6 @@ describe('useConnectivityOptions', () => {
     expect(importOption).toBeDefined()
   })
 
-
   it('should return onCancel = undefined for non-Azure options', () => {
     mockedIsAzureEntraIdEnabledSelector.mockReturnValue(true)
 
@@ -136,5 +131,4 @@ describe('useConnectivityOptions', () => {
       expect(option.onCancel).toBeUndefined()
     })
   })
-
 })

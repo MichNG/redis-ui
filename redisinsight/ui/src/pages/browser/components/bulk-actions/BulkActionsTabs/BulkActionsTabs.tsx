@@ -1,7 +1,11 @@
 import React, { useMemo } from 'react'
 import { useAppSelector } from 'uiSrc/slices/hooks'
 
-import { BulkActionsType } from 'uiSrc/constants'
+import {
+  BulkActionsType,
+  PermissionAction,
+  PermissionResource,
+} from 'uiSrc/constants'
 import { selectedBulkActionsSelector } from 'uiSrc/slices/browser/bulkActions'
 
 import {
@@ -12,7 +16,6 @@ import {
 import { connectedInstanceSelector } from 'uiSrc/slices/instances/instances'
 import { DEFAULT_SEARCH_MATCH } from 'uiSrc/constants/api'
 import { keysSelector } from 'uiSrc/slices/browser/keys'
-import { PermissionAction, PermissionResource } from 'uiSrc/constants'
 import { useInstancePermissions } from 'uiSrc/components/hooks/useInstancePermissions'
 import { TabInfo } from 'uiSrc/components/base/layout/tabs'
 import { Text } from 'uiSrc/components/base/text'

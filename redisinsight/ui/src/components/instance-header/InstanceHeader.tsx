@@ -309,10 +309,7 @@ const InstanceHeader = ({ onChangeDbIndex }: Props) => {
                             </InlineItemEditor>
                           </div>
                         ) : (
-                          <RiTooltip
-                            position="bottom"
-                            content={dbIndexTooltip}
-                          >
+                          <RiTooltip position="bottom" content={dbIndexTooltip}>
                             <EmptyButton
                               icon={EditIcon}
                               iconSide="right"

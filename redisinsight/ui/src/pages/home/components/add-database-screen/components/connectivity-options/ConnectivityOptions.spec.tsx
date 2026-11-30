@@ -95,7 +95,6 @@ describe('ConnectivityOptions', () => {
 
     fireEvent.click(screen.getByTestId('option-btn-import'))
     expect(defaultOptions[2].onClick).toHaveBeenCalledTimes(1)
-
   })
 
   it('should not call any actions after click on create cloud btn', () => {

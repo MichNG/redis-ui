@@ -16,12 +16,14 @@ import OidcUserProfile from './OidcUserProfile'
 
 let store: typeof mockedStore
 
-const stateWithUser = (user: unknown = {
-  username: 'alice',
-  userId: 'u-1',
-  groups: ['/ri-admin'],
-  roles: ['global_admin'],
-}) =>
+const stateWithUser = (
+  user: unknown = {
+    username: 'alice',
+    userId: 'u-1',
+    groups: ['/ri-admin'],
+    roles: ['global_admin'],
+  },
+) =>
   set(cloneDeep(initialStateDefault), 'auth', {
     authEnabled: true,
     rbacEnabled: true,

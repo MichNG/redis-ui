@@ -6,9 +6,9 @@
 | --- | --- |
 | Upstream repository | <https://github.com/redis/redisinsight> |
 | Upstream branch tracked | `main` |
-| Fork base commit | `8b6567b` — *chore(deps-dev): bump js-yaml from 3.15.1 to 3.15.2 (#6629)* (v3.10.2) |
+| Fork base commit | `fa8e1a582` — *chore(deps-dev): bump js-yaml from 3.15.1 to 3.15.2 (#6629)* (v3.10.2) |
 | Fork branch | `feat/rbac-oidc-keycloak` |
-| Diff against the base | `git diff --shortstat 8b6567b..HEAD` |
+| Diff against the base | `git diff --shortstat fa8e1a582..HEAD` |
 
 ## Licensing
 
@@ -122,7 +122,7 @@ git fetch upstream
 git merge upstream/main          # resolve conflicts in the files listed above
 ```
 
-The fork touches a constrained set of files (`git diff 8b6567b..HEAD --name-only`), and RBAC
+The fork touches a constrained set of files (`git diff fa8e1a582..HEAD --name-only`), and RBAC
 lives in two self-contained directories (`modules/rbac`, `modules/auth/oidc`), so upstream merges
 should mostly be mechanical.
 

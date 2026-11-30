@@ -1,10 +1,7 @@
 import { Injectable, Logger, NestMiddleware } from '@nestjs/common';
 import { NextFunction, Request, Response } from 'express';
 import { plainToInstance } from 'class-transformer';
-import {
-  ISessionMetadata,
-  SessionMetadata,
-} from 'src/common/models/session';
+import { ISessionMetadata, SessionMetadata } from 'src/common/models/session';
 import { OidcService } from 'src/modules/auth/oidc/oidc.service';
 import { OidcSessionStore } from 'src/modules/auth/oidc/session.store';
 import { parseCookies } from 'src/modules/auth/oidc/jwt.util';

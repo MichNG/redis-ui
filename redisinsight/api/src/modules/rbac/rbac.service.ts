@@ -68,7 +68,9 @@ export class RbacService {
    * After loading, `auth.bootstrapGlobalAdmins` (from `RI_AUTH_CONFIG_FILE`) is
    * folded in to seed the built-in `global_admin` role, as Feature Form does.
    */
-  private resolveRawPolicy(rbacConfig: Config['rbac']): Partial<CompiledPolicy> {
+  private resolveRawPolicy(
+    rbacConfig: Config['rbac'],
+  ): Partial<CompiledPolicy> {
     const file = rbacConfig?.configFile;
     if (file) {
       let parsed: any;
@@ -83,7 +85,12 @@ export class RbacService {
         );
       }
       // Accept either a bare policy or a document with an `rbac:` section.
-      if (parsed && typeof parsed === 'object' && parsed.rbac && !parsed.roles) {
+      if (
+        parsed &&
+        typeof parsed === 'object' &&
+        parsed.rbac &&
+        !parsed.roles
+      ) {
         return parsed.rbac;
       }
       return parsed;
@@ -113,8 +120,7 @@ export class RbacService {
   ): Partial<CompiledPolicy> {
     const auth = config.get('auth') as Config['auth'];
     const admins = (auth as any)?.bootstrapGlobalAdmins as
-      | Array<{ principalType: string; principalID: string }>
-      | undefined;
+      Array<{ principalType: string; principalID: string }> | undefined;
 
     if (!Array.isArray(admins) || admins.length === 0) {
       return raw ?? {};
@@ -223,7 +229,10 @@ export class RbacService {
 
   // --------------------------------------------------------------- decisions
 
-  public evaluate(principal: Principal, context: AccessContext): EvaluationResult {
+  public evaluate(
+    principal: Principal,
+    context: AccessContext,
+  ): EvaluationResult {
     return evaluateAccess(this.policy, principal, context);
   }
 
@@ -246,7 +255,10 @@ export class RbacService {
     return subjectMatches(this.policy, subject, principal);
   }
 
-  public scopeMatches(scope: RbacScope | undefined, target?: AccessTarget): boolean {
+  public scopeMatches(
+    scope: RbacScope | undefined,
+    target?: AccessTarget,
+  ): boolean {
     return scopeMatches(scope, target);
   }
 
@@ -271,7 +283,9 @@ export class RbacService {
     return items.filter((item) => this.can(principal, resource, action, item));
   }
 
-  public effectivePermissions(principal: Principal | undefined): EffectivePermission[] {
+  public effectivePermissions(
+    principal: Principal | undefined,
+  ): EffectivePermission[] {
     return effectivePermissionsOf(this.policy, principal);
   }
 

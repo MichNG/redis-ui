@@ -48,7 +48,11 @@ export class RejsonRlController extends BrowserBaseController {
       },
     ],
   })
-  @RequirePermissions({ resource: 'browser', actions: ['view'], valueFrom: 'body.keyName' })
+  @RequirePermissions({
+    resource: 'browser',
+    actions: ['view'],
+    valueFrom: 'body.keyName',
+  })
   async getJson(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: GetRejsonRlDto,
@@ -75,7 +79,11 @@ export class RejsonRlController extends BrowserBaseController {
       },
     ],
   })
-  @RequirePermissions({ resource: 'browser', actions: ['view'], valueFrom: 'body.keyName' })
+  @RequirePermissions({
+    resource: 'browser',
+    actions: ['view'],
+    valueFrom: 'body.keyName',
+  })
   async downloadJsonFile(
     @Res() res: Response,
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
@@ -98,7 +106,11 @@ export class RejsonRlController extends BrowserBaseController {
     description: 'Create new REJSON-RL data type',
     statusCode: 201,
   })
-  @RequirePermissions({ resource: 'browser', actions: ['create'], valueFrom: 'body.keyName' })
+  @RequirePermissions({
+    resource: 'browser',
+    actions: ['create'],
+    valueFrom: 'body.keyName',
+  })
   async createJson(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: CreateRejsonRlWithExpireDto,
@@ -111,7 +123,11 @@ export class RejsonRlController extends BrowserBaseController {
     description: 'Modify REJSON-RL data type by path',
     statusCode: 200,
   })
-  @RequirePermissions({ resource: 'browser', actions: ['edit'], valueFrom: 'body.keyName' })
+  @RequirePermissions({
+    resource: 'browser',
+    actions: ['edit'],
+    valueFrom: 'body.keyName',
+  })
   async jsonSet(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: ModifyRejsonRlSetDto,
@@ -124,7 +140,11 @@ export class RejsonRlController extends BrowserBaseController {
     description: 'Append item inside REJSON-RL array',
     statusCode: 200,
   })
-  @RequirePermissions({ resource: 'browser', actions: ['edit'], valueFrom: 'body.keyName' })
+  @RequirePermissions({
+    resource: 'browser',
+    actions: ['edit'],
+    valueFrom: 'body.keyName',
+  })
   async arrAppend(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: ModifyRejsonRlArrAppendDto,
@@ -144,7 +164,11 @@ export class RejsonRlController extends BrowserBaseController {
       },
     ],
   })
-  @RequirePermissions({ resource: 'browser', actions: ['delete'], valueFrom: 'body.keyName' })
+  @RequirePermissions({
+    resource: 'browser',
+    actions: ['delete'],
+    valueFrom: 'body.keyName',
+  })
   async remove(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: RemoveRejsonRlDto,

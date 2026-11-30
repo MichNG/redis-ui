@@ -75,7 +75,8 @@ export class PermissionGuard implements CanActivate {
         resource: permission.resource,
         actions: permission.actions,
         target,
-        value: permission.value ?? this.resolveValue(request, permission.valueFrom),
+        value:
+          permission.value ?? this.resolveValue(request, permission.valueFrom),
         ignoreScope: permission.ignoreScope === true,
         index,
       };
@@ -120,10 +121,7 @@ export class PermissionGuard implements CanActivate {
    * key names live in the request body for most browser endpoints, not in the
    * URL.
    */
-  private resolveValue(
-    request: Request,
-    source?: string,
-  ): string | undefined {
+  private resolveValue(request: Request, source?: string): string | undefined {
     if (!source) {
       return undefined;
     }
@@ -167,7 +165,7 @@ export class PermissionGuard implements CanActivate {
    */
   private async resolveTarget(
     request: Request,
-    principal: Principal,
+    _principal: Principal,
   ): Promise<AccessTarget | undefined> {
     const params = request.params ?? {};
     const databaseId =
@@ -184,9 +182,12 @@ export class PermissionGuard implements CanActivate {
     }
 
     try {
-      const sessionMetadata = (request.res?.locals?.session
-        ?.data ?? {}) as unknown as SessionMetadata;
-      const database = await this.databaseService.get(sessionMetadata, databaseId);
+      const sessionMetadata = (request.res?.locals?.session?.data ??
+        {}) as unknown as SessionMetadata;
+      const database = await this.databaseService.get(
+        sessionMetadata,
+        databaseId,
+      );
       if (database) {
         target.databaseName = database.name;
         target.tags = tagScopeValues(database.tags);

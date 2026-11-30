@@ -33,9 +33,7 @@ import { ExportDatabasesDto } from 'src/modules/database/dto/export.databases.dt
 import { ExportDatabase } from 'src/modules/database/models/export-database';
 import { DatabaseResponse } from 'src/modules/database/dto/database.response';
 import { classToClass } from 'src/utils';
-import {
-  RequirePermissions,
-} from 'src/common/decorators/require-permission.decorator';
+import { RequirePermissions } from 'src/common/decorators/require-permission.decorator';
 import { RequestPrincipal } from 'src/common/decorators/request-principal.decorator';
 import { RbacService } from 'src/modules/rbac/rbac.service';
 import { tagScopeValues } from 'src/modules/rbac/rbac.evaluate';
@@ -51,7 +49,11 @@ export class DatabaseController {
   ) {}
 
   @UseInterceptors(ClassSerializerInterceptor)
-  @RequirePermissions({ resource: 'database', actions: ['view'], ignoreScope: true })
+  @RequirePermissions({
+    resource: 'database',
+    actions: ['view'],
+    ignoreScope: true,
+  })
   @Get('')
   @ApiEndpoint({
     statusCode: 200,

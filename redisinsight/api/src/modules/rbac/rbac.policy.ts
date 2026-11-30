@@ -104,7 +104,8 @@ const compilePermission = (
     `role "${roleName}": permission must be an object`,
   );
   assert(
-    typeof permission.resource === 'string' && isKnownResource(permission.resource),
+    typeof permission.resource === 'string' &&
+      isKnownResource(permission.resource),
     `role "${roleName}": unknown resource "${permission.resource}" in permission`,
   );
 
@@ -120,7 +121,8 @@ const compilePermission = (
   );
 
   const unknownActions = actions.filter(
-    (action) => !(RBAC_RESOURCES[resource] as readonly string[]).includes(action),
+    (action) =>
+      !(RBAC_RESOURCES[resource] as readonly string[]).includes(action),
   );
   assert(
     unknownActions.length === 0,
@@ -150,7 +152,10 @@ const compilePermission = (
   return compiled;
 };
 
-const compileSubject = (roleName: string, subject: RbacSubject): RbacSubject => {
+const compileSubject = (
+  roleName: string,
+  subject: RbacSubject,
+): RbacSubject => {
   assert(
     subject && typeof subject === 'object',
     `role "${roleName}": subject must be an object`,
@@ -191,10 +196,7 @@ const compileSubject = (roleName: string, subject: RbacSubject): RbacSubject => 
 };
 
 const compileRole = (role: RbacRole): CompiledRole => {
-  assert(
-    role && typeof role === 'object',
-    'each role must be an object',
-  );
+  assert(role && typeof role === 'object', 'each role must be an object');
   assert(
     typeof role.name === 'string' && role.name.length > 0,
     'each role requires a non-empty name',
@@ -232,7 +234,10 @@ const compileRole = (role: RbacRole): CompiledRole => {
     });
   }
   if (scope.tags !== undefined) {
-    assert(Array.isArray(scope.tags), `role "${role.name}": scope.tags must be an array`);
+    assert(
+      Array.isArray(scope.tags),
+      `role "${role.name}": scope.tags must be an array`,
+    );
   }
   if (scope.indexes !== undefined) {
     assert(
@@ -250,7 +255,9 @@ const compileRole = (role: RbacRole): CompiledRole => {
   return {
     ...role,
     scope,
-    subjects: role.subjects.map((subject) => compileSubject(role.name, subject)),
+    subjects: role.subjects.map((subject) =>
+      compileSubject(role.name, subject),
+    ),
     permissions: role.permissions.map((permission) =>
       compilePermission(role.name, permission),
     ),
@@ -265,7 +272,9 @@ const compileRole = (role: RbacRole): CompiledRole => {
  * cannot be honoured must never be silently downgraded -- a security control
  * that fails open is worse than one that refuses to start.
  */
-export const compilePolicy = (raw: Partial<RbacPolicy> = {}): CompiledPolicy => {
+export const compilePolicy = (
+  raw: Partial<RbacPolicy> = {},
+): CompiledPolicy => {
   const roles = Array.isArray(raw.roles) ? raw.roles : [];
 
   const policy: CompiledPolicy = {
@@ -280,7 +289,9 @@ export const compilePolicy = (raw: Partial<RbacPolicy> = {}): CompiledPolicy => 
   };
 
   const names = policy.roles.map((role) => role.name);
-  const duplicates = names.filter((name, index) => names.indexOf(name) !== index);
+  const duplicates = names.filter(
+    (name, index) => names.indexOf(name) !== index,
+  );
   assert(
     duplicates.length === 0,
     `duplicate role name(s): ${Array.from(new Set(duplicates)).join(', ')}`,
@@ -307,6 +318,6 @@ export const getCompiledPolicy = (
   return cachedPolicy;
 };
 
-export const __resetPolicyCacheForTests = (): void => {
+export const resetPolicyCacheForTests = (): void => {
   cachedPolicy = undefined;
 };

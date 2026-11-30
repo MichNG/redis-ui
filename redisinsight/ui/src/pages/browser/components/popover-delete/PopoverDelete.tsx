@@ -98,7 +98,7 @@ const PopoverDelete = (props: Props) => {
     <RiTooltip
       content={
         disabled
-          ? disabledTooltip ?? t('permissions.disabled.tooltip')
+          ? (disabledTooltip ?? t('permissions.disabled.tooltip'))
           : t('browser.keyDetails.truncatedActionDisabled')
       }
       anchorClassName={styles.editBtnAnchor}

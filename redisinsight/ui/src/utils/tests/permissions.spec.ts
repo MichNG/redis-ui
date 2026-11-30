@@ -39,9 +39,7 @@ describe('permissions util (client mirror of the server evaluation)', () => {
     })
 
     it('grants through the "*" scope', () => {
-      const permissions = [
-        buildPermission({ scope: { databases: ['*'] } }),
-      ]
+      const permissions = [buildPermission({ scope: { databases: ['*'] } })]
 
       expect(
         hasPermission(permissions, true, 'database', 'view', {
@@ -194,7 +192,10 @@ describe('permissions util (client mirror of the server evaluation)', () => {
 })
 
 describe('allowedIndexesFor (DB-index allow-list)', () => {
-  const perm = (indexes?: number[], scope: Record<string, unknown> = { databases: ['*'] }) => ({
+  const perm = (
+    indexes?: number[],
+    scope: Record<string, unknown> = { databases: ['*'] },
+  ) => ({
     resource: 'browser',
     actions: ['view'],
     scope: { ...scope, ...(indexes ? { indexes } : {}) },
@@ -214,11 +215,15 @@ describe('allowedIndexesFor (DB-index allow-list)', () => {
   })
 
   it('treats an unrestricted grant as winning (mirrors the server)', () => {
-    expect(allowedIndexesFor([perm([0]), perm()], true, 'browser')).toBeUndefined()
+    expect(
+      allowedIndexesFor([perm([0]), perm()], true, 'browser'),
+    ).toBeUndefined()
   })
 
   it('unions several grants', () => {
-    expect(allowedIndexesFor([perm([0]), perm([3])], true, 'browser')).toEqual([0, 3])
+    expect(allowedIndexesFor([perm([0]), perm([3])], true, 'browser')).toEqual([
+      0, 3,
+    ])
   })
 
   it('ignores grants for another resource or another instance', () => {

@@ -18,11 +18,15 @@ import {
   sendEventTelemetry,
   TelemetryEvent,
 } from 'uiSrc/telemetry'
-import { BulkActionConfirmation, BulkActionsType } from 'uiSrc/constants'
+import {
+  BulkActionConfirmation,
+  BulkActionsType,
+  PermissionAction,
+  PermissionResource,
+} from 'uiSrc/constants'
 import { getRangeForNumber, BULK_THRESHOLD_BREAKPOINTS } from 'uiSrc/utils'
 
 import { DEFAULT_SEARCH_MATCH } from 'uiSrc/constants/api'
-import { PermissionAction, PermissionResource } from 'uiSrc/constants'
 import {
   DestructiveButton,
   PrimaryButton,
@@ -142,9 +146,7 @@ const BulkDeleteFooter = (props: Props) => {
       >
         <RiTooltip
           content={
-            canDownloadReport
-              ? undefined
-              : t('permissions.disabled.tooltip')
+            canDownloadReport ? undefined : t('permissions.disabled.tooltip')
           }
           position="top"
           anchorClassName="inline-flex"

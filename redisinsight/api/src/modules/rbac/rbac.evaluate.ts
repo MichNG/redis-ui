@@ -199,7 +199,10 @@ export const scopeMatches = (
     }
     if (name) {
       const expected = entry.toLowerCase();
-      if (expected === name || (entry.includes('*') && globToRegExp(expected).test(name))) {
+      if (
+        expected === name ||
+        (entry.includes('*') && globToRegExp(expected).test(name))
+      ) {
         return true;
       }
     }
@@ -229,12 +232,22 @@ export const evaluateAccess = (
   context: AccessContext,
 ): EvaluationResult => {
   if (!policy.enabled) {
-    return { allowed: true, grantedActions: [], matchedRoles: [], reason: 'rbac-disabled' };
+    return {
+      allowed: true,
+      grantedActions: [],
+      matchedRoles: [],
+      reason: 'rbac-disabled',
+    };
   }
 
   if (!principal) {
     // Fail-closed: an authenticated-but-unknown principal gets nothing.
-    return { allowed: false, grantedActions: [], matchedRoles: [], reason: 'no-principal' };
+    return {
+      allowed: false,
+      grantedActions: [],
+      matchedRoles: [],
+      reason: 'no-principal',
+    };
   }
 
   const required = context.actions.map((action) => action.toLowerCase());
@@ -353,7 +366,8 @@ export const requiresTargetLookup = (policy: CompiledPolicy): boolean => {
   if (!policy.enabled) {
     return false;
   }
-  const uuidLike = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const uuidLike =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   return policy.roles.some((role) => {
     const scope = role.scope;
     if (!scope) {
@@ -364,7 +378,9 @@ export const requiresTargetLookup = (policy: CompiledPolicy): boolean => {
     }
     return (scope.databases ?? []).some(
       (entry) =>
-        entry !== '*' && !entry.startsWith(REGEX_SCOPE_PREFIX) && !uuidLike.test(entry),
+        entry !== '*' &&
+        !entry.startsWith(REGEX_SCOPE_PREFIX) &&
+        !uuidLike.test(entry),
     );
   });
 };

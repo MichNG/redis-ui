@@ -42,7 +42,11 @@ export class StringController extends BrowserBaseController {
   @ApiRedisParams()
   @ApiBody({ type: SetStringWithExpireDto })
   @ApiQueryRedisStringEncoding()
-  @RequirePermissions({ resource: 'browser', actions: ['create'], valueFrom: 'body.keyName' })
+  @RequirePermissions({
+    resource: 'browser',
+    actions: ['create'],
+    valueFrom: 'body.keyName',
+  })
   async setString(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: SetStringWithExpireDto,
@@ -61,7 +65,11 @@ export class StringController extends BrowserBaseController {
     type: GetStringValueResponse,
   })
   @ApiQueryRedisStringEncoding()
-  @RequirePermissions({ resource: 'browser', actions: ['view'], valueFrom: 'body.keyName' })
+  @RequirePermissions({
+    resource: 'browser',
+    actions: ['view'],
+    valueFrom: 'body.keyName',
+  })
   async getStringValue(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: GetStringInfoDto,
@@ -77,7 +85,11 @@ export class StringController extends BrowserBaseController {
   @ApiRedisParams()
   @ApiBody({ type: GetKeyInfoDto })
   @ApiQueryRedisStringEncoding()
-  @RequirePermissions({ resource: 'browser', actions: ['view'], valueFrom: 'body.keyName' })
+  @RequirePermissions({
+    resource: 'browser',
+    actions: ['view'],
+    valueFrom: 'body.keyName',
+  })
   async downloadStringFile(
     @Res() res: Response,
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
@@ -100,7 +112,11 @@ export class StringController extends BrowserBaseController {
   @ApiRedisParams()
   @ApiBody({ type: SetStringDto })
   @ApiQueryRedisStringEncoding()
-  @RequirePermissions({ resource: 'browser', actions: ['edit'], valueFrom: 'body.keyName' })
+  @RequirePermissions({
+    resource: 'browser',
+    actions: ['edit'],
+    valueFrom: 'body.keyName',
+  })
   async updateStringValue(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: SetStringDto,

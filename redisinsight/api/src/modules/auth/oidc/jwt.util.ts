@@ -1,4 +1,10 @@
-import { createHash, createHmac, createPublicKey, randomBytes, verify } from 'crypto';
+import {
+  createHash,
+  createHmac,
+  createPublicKey,
+  randomBytes,
+  verify,
+} from 'crypto';
 import { readFileSync } from 'fs';
 import * as http from 'http';
 import * as https from 'https';
@@ -19,7 +25,8 @@ export const base64UrlEncode = (input: Buffer | string): string =>
 export const base64UrlDecode = (input: string): Buffer =>
   Buffer.from(input.replace(/-/g, '+').replace(/_/g, '/'), 'base64');
 
-export const randomUrlSafe = (bytes = 32): string => base64UrlEncode(randomBytes(bytes));
+export const randomUrlSafe = (bytes = 32): string =>
+  base64UrlEncode(randomBytes(bytes));
 
 export const sha256Base64Url = (input: string): string =>
   base64UrlEncode(createHash('sha256').update(input).digest());
@@ -29,7 +36,11 @@ export const sha256Base64Url = (input: string): string =>
 export const signValue = (value: string, secret: string): string =>
   base64UrlEncode(createHmac('sha256', secret).update(value).digest());
 
-export const verifySignedValue = (value: string, signature: string, secret: string): boolean => {
+export const verifySignedValue = (
+  value: string,
+  signature: string,
+  secret: string,
+): boolean => {
   const expected = signValue(value, secret);
   if (expected.length !== signature.length) {
     return false;
@@ -60,7 +71,8 @@ export const serializeCookie = (
 ): string => {
   const parts = [`${name}=${encodeURIComponent(value)}`];
   parts.push(`Path=${options.path ?? '/'}`);
-  if (options.maxAge !== undefined) parts.push(`Max-Age=${Math.floor(options.maxAge)}`);
+  if (options.maxAge !== undefined)
+    parts.push(`Max-Age=${Math.floor(options.maxAge)}`);
   if (options.httpOnly !== false) parts.push('HttpOnly');
   if (options.secure) parts.push('Secure');
   parts.push(`SameSite=${options.sameSite ?? 'Lax'}`);
@@ -133,7 +145,9 @@ export const httpRequest = (
       try {
         requestOptions.ca = readFileSync(options.caFile);
       } catch (error) {
-        logger.warn(`Could not read CA file "${options.caFile}": ${(error as Error).message}`);
+        logger.warn(
+          `Could not read CA file "${options.caFile}": ${(error as Error).message}`,
+        );
       }
     }
 
@@ -173,7 +187,7 @@ interface JsonWebKey {
 const jwksCache = new Map<string, { keys: JsonWebKey[]; fetchedAt: number }>();
 const JWKS_TTL_MS = 5 * 60 * 1000;
 
-export const __clearJwksCacheForTests = (): void => jwksCache.clear();
+export const clearJwksCacheForTests = (): void => jwksCache.clear();
 
 export const fetchJwks = async (
   jwksUri: string,
@@ -189,7 +203,9 @@ export const fetchJwks = async (
   const response = await httpRequest(jwksUri, { caFile: options.caFile });
   if (response.status !== 200) {
     if (cached) {
-      logger.warn(`JWKS refresh failed (${response.status}); using cached keys`);
+      logger.warn(
+        `JWKS refresh failed (${response.status}); using cached keys`,
+      );
       return cached.keys;
     }
     throw new Error(`JWKS endpoint returned ${response.status}`);
@@ -240,6 +256,9 @@ export interface VerifyIdTokenOptions {
  * then claims. `alg: none` and HMAC families are rejected outright -- accepting
  * the token's own `alg` header is the classic JWT vulnerability.
  */
+const jwksCacheHas = (jwksUri: string, kid?: string): boolean =>
+  (jwksCache.get(jwksUri)?.keys ?? []).some((key) => key.kid === kid);
+
 export const verifyIdToken = async (
   token: string,
   options: VerifyIdTokenOptions,
@@ -250,7 +269,9 @@ export const verifyIdToken = async (
   }
 
   const [headerSegment, payloadSegment, signatureSegment] = segments;
-  const header = JSON.parse(base64UrlDecode(headerSegment).toString('utf8')) as {
+  const header = JSON.parse(
+    base64UrlDecode(headerSegment).toString('utf8'),
+  ) as {
     alg?: string;
     kid?: string;
     typ?: string;
@@ -267,7 +288,10 @@ export const verifyIdToken = async (
   const signedData = Buffer.from(`${headerSegment}.${payloadSegment}`);
 
   const findKey = async (force: boolean): Promise<JsonWebKey | undefined> => {
-    const keys = await fetchJwks(options.jwksUri, { caFile: options.caFile, force });
+    const keys = await fetchJwks(options.jwksUri, {
+      caFile: options.caFile,
+      force,
+    });
     return keys.find((key) => key.kid === header.kid && key.kty === 'RSA');
   };
 
@@ -291,12 +315,16 @@ export const verifyIdToken = async (
     throw new Error('ID token signature verification failed');
   }
 
-  const claims = JSON.parse(base64UrlDecode(payloadSegment).toString('utf8')) as IdTokenClaims;
+  const claims = JSON.parse(
+    base64UrlDecode(payloadSegment).toString('utf8'),
+  ) as IdTokenClaims;
   const tolerance = options.clockToleranceSec ?? 60;
   const now = Math.floor(Date.now() / 1000);
 
   if (claims.iss !== options.issuer) {
-    throw new Error(`ID token issuer mismatch: expected "${options.issuer}", got "${claims.iss}"`);
+    throw new Error(
+      `ID token issuer mismatch: expected "${options.issuer}", got "${claims.iss}"`,
+    );
   }
 
   const audiences = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
@@ -323,6 +351,3 @@ export const verifyIdToken = async (
 
   return claims;
 };
-
-const jwksCacheHas = (jwksUri: string, kid?: string): boolean =>
-  (jwksCache.get(jwksUri)?.keys ?? []).some((key) => key.kid === kid);

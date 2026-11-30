@@ -373,9 +373,9 @@ export const discoverFileDatabasesToAdd = async (
 
       return (
         await Promise.all(
-          normalized.filter(Boolean).map((database) =>
-            prepareDatabaseFromFile(database as Database),
-          ),
+          normalized
+            .filter(Boolean)
+            .map((database) => prepareDatabaseFromFile(database as Database)),
         )
       ).filter((v) => !!v) as Database[];
     }

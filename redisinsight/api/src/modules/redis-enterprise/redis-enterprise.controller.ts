@@ -51,7 +51,11 @@ export class RedisEnterpriseController {
       },
     ],
   })
-  @RequirePermissions({ resource: 'redis_enterprise', actions: ['view'], ignoreScope: true })
+  @RequirePermissions({
+    resource: 'redis_enterprise',
+    actions: ['view'],
+    ignoreScope: true,
+  })
   async getDatabases(
     @Body() dto: ClusterConnectionDetailsDto,
     @RequestSessionMetadata() sessionMetadata: SessionMetadata,

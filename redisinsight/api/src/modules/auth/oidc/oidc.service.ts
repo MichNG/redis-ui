@@ -122,7 +122,9 @@ export class OidcService {
     };
   }
 
-  public readTransaction(cookieValue: string | undefined): TransactionState | undefined {
+  public readTransaction(
+    cookieValue: string | undefined,
+  ): TransactionState | undefined {
     if (!cookieValue) {
       return undefined;
     }
@@ -134,13 +136,18 @@ export class OidcService {
     const signature = cookieValue.slice(separator + 1);
 
     if (!verifySignedValue(payload, signature, this.config.sessionSecret)) {
-      this.logger.warn('Rejected an OIDC transaction cookie with an invalid signature');
+      this.logger.warn(
+        'Rejected an OIDC transaction cookie with an invalid signature',
+      );
       return undefined;
     }
 
     try {
       const transaction = JSON.parse(
-        Buffer.from(payload.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'),
+        Buffer.from(
+          payload.replace(/-/g, '+').replace(/_/g, '/'),
+          'base64',
+        ).toString('utf8'),
       ) as TransactionState;
 
       if (Date.now() - transaction.createdAt > TXN_TTL_MS) {
@@ -227,13 +234,20 @@ export class OidcService {
     // UserInfo endpoint (`auth.interactive.groups.source`). Merge UserInfo over
     // the ID-token claims when configured, after proving both refer to the same
     // subject.
-    let principalClaims: Record<string, unknown> = claims as Record<string, unknown>;
-    if (this.config.groupsSource === 'userinfo' && this.config.userinfoEndpoint) {
+    let principalClaims: Record<string, unknown> = claims as Record<
+      string,
+      unknown
+    >;
+    if (
+      this.config.groupsSource === 'userinfo' &&
+      this.config.userinfoEndpoint
+    ) {
       const userInfo = await this.fetchUserInfo(tokens.access_token);
-      if (userInfo.sub !== undefined && String(userInfo.sub) !== String(claims.sub)) {
-        throw new Error(
-          'UserInfo subject does not match the ID token subject',
-        );
+      if (
+        userInfo.sub !== undefined &&
+        String(userInfo.sub) !== String(claims.sub)
+      ) {
+        throw new Error('UserInfo subject does not match the ID token subject');
       }
       principalClaims = { ...principalClaims, ...userInfo };
     }
@@ -254,7 +268,9 @@ export class OidcService {
   }
 
   /** Calls the IdP UserInfo endpoint with the access token from the code exchange. */
-  private async fetchUserInfo(accessToken?: string): Promise<Record<string, unknown>> {
+  private async fetchUserInfo(
+    accessToken?: string,
+  ): Promise<Record<string, unknown>> {
     if (!accessToken) {
       throw new Error('No access token available for the UserInfo request');
     }
@@ -294,7 +310,9 @@ export class OidcService {
       if (trimmed.startsWith('[')) {
         try {
           const parsed = JSON.parse(trimmed);
-          return Array.isArray(parsed) ? parsed.map((value) => String(value)) : [trimmed];
+          return Array.isArray(parsed)
+            ? parsed.map((value) => String(value))
+            : [trimmed];
         } catch {
           /* fall through to delimiter splitting */
         }

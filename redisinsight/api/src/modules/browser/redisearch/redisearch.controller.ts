@@ -109,7 +109,11 @@ export class RedisearchController extends BrowserBaseController {
   @HttpCode(200)
   @ApiOperation({ description: 'Get indexes that cover a given key' })
   @ApiOkResponse({ type: KeyIndexesResponse })
-  @RequirePermissions({ resource: 'browser', actions: ['view'], valueFrom: 'body.key' })
+  @RequirePermissions({
+    resource: 'browser',
+    actions: ['view'],
+    valueFrom: 'body.key',
+  })
   async getKeyIndexes(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: KeyIndexesDto,

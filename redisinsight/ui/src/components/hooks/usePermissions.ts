@@ -2,7 +2,11 @@ import { useCallback } from 'react'
 import { useAppSelector } from 'uiSrc/slices/hooks'
 import { authSelector } from 'uiSrc/slices/auth/auth'
 import { hasPermission } from 'uiSrc/utils/permissions'
-import { AuthPermission, AuthUser, PermissionTarget } from 'uiSrc/slices/interfaces'
+import {
+  AuthPermission,
+  AuthUser,
+  PermissionTarget,
+} from 'uiSrc/slices/interfaces'
 
 export interface UsePermissions {
   can: (

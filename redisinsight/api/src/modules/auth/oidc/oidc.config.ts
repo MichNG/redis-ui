@@ -62,7 +62,9 @@ export const resolveOidcConfig = (): OidcResolvedConfig => {
   const oidc = auth?.oidc;
 
   if (!oidc) {
-    throw new OidcConfigError('OIDC authentication is enabled but auth.oidc is empty');
+    throw new OidcConfigError(
+      'OIDC authentication is enabled but auth.oidc is empty',
+    );
   }
 
   const issuer = required(oidc.issuer, 'RI_OIDC_ISSUER');
@@ -117,7 +119,8 @@ export const resolveOidcConfig = (): OidcResolvedConfig => {
     groupsSource: oidc.groupsSource === 'userinfo' ? 'userinfo' : 'id_token',
     allowHTTP,
     tlsCaFile: oidc.tlsCaFile,
-    clockToleranceSec: Number(oidc.clockToleranceSec) || DEFAULT_CLOCK_TOLERANCE_SEC,
+    clockToleranceSec:
+      Number(oidc.clockToleranceSec) || DEFAULT_CLOCK_TOLERANCE_SEC,
     sessionSecret,
     sessionTtlSec: Number(auth?.sessionTtlSec) || DEFAULT_SESSION_TTL_SEC,
     cookieName: auth?.cookieName || COOKIE_NAME_DEFAULT,

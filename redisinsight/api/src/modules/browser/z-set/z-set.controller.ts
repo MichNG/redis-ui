@@ -45,7 +45,11 @@ export class ZSetController extends BrowserBaseController {
     statusCode: 201,
   })
   @ApiQueryRedisStringEncoding()
-  @RequirePermissions({ resource: 'browser', actions: ['create'], valueFrom: 'body.keyName' })
+  @RequirePermissions({
+    resource: 'browser',
+    actions: ['create'],
+    valueFrom: 'body.keyName',
+  })
   async createSet(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: CreateZSetWithExpireDto,
@@ -67,7 +71,11 @@ export class ZSetController extends BrowserBaseController {
     ],
   })
   @ApiQueryRedisStringEncoding()
-  @RequirePermissions({ resource: 'browser', actions: ['view'], valueFrom: 'body.keyName' })
+  @RequirePermissions({
+    resource: 'browser',
+    actions: ['view'],
+    valueFrom: 'body.keyName',
+  })
   async getZSet(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: GetZSetMembersDto,
@@ -81,7 +89,11 @@ export class ZSetController extends BrowserBaseController {
     statusCode: 200,
   })
   @ApiQueryRedisStringEncoding()
-  @RequirePermissions({ resource: 'browser', actions: ['edit'], valueFrom: 'body.keyName' })
+  @RequirePermissions({
+    resource: 'browser',
+    actions: ['edit'],
+    valueFrom: 'body.keyName',
+  })
   async addMembers(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: AddMembersToZSetDto,
@@ -95,7 +107,11 @@ export class ZSetController extends BrowserBaseController {
     statusCode: 200,
   })
   @ApiQueryRedisStringEncoding()
-  @RequirePermissions({ resource: 'browser', actions: ['edit'], valueFrom: 'body.keyName' })
+  @RequirePermissions({
+    resource: 'browser',
+    actions: ['edit'],
+    valueFrom: 'body.keyName',
+  })
   async updateMember(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: UpdateMemberInZSetDto,
@@ -116,7 +132,11 @@ export class ZSetController extends BrowserBaseController {
     ],
   })
   @ApiQueryRedisStringEncoding()
-  @RequirePermissions({ resource: 'browser', actions: ['delete'], valueFrom: 'body.keyName' })
+  @RequirePermissions({
+    resource: 'browser',
+    actions: ['delete'],
+    valueFrom: 'body.keyName',
+  })
   async deleteMembers(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: DeleteMembersFromZSetDto,
@@ -138,7 +158,11 @@ export class ZSetController extends BrowserBaseController {
     ],
   })
   @ApiQueryRedisStringEncoding()
-  @RequirePermissions({ resource: 'browser', actions: ['view'], valueFrom: 'body.keyName' })
+  @RequirePermissions({
+    resource: 'browser',
+    actions: ['view'],
+    valueFrom: 'body.keyName',
+  })
   async searchZSet(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: SearchZSetMembersDto,
