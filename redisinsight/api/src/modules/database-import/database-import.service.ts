@@ -53,6 +53,7 @@ export class DatabaseImportService {
     ['host', ['host']],
     ['port', ['port']],
     ['db', ['db']],
+    ['nodes', ['nodes']],
     ['provider', ['provider']],
     ['isCluster', ['cluster']],
     ['type', ['type']],
@@ -250,14 +251,16 @@ export class DatabaseImportService {
         data.sentinelMaster = {
           name: data.sentinelMasterName,
           username: data.sentinelMasterUsername || undefined,
-          password: data.sentinelMasterPassword,
+          password: data.sentinelMasterPassword || undefined,
         };
-        data.nodes = [
-          {
-            host: data.host,
-            port: parseInt(data.port, 10),
-          },
-        ];
+        if (!Array.isArray(data.nodes) || data.nodes.length === 0) {
+          data.nodes = [
+            {
+              host: data.host,
+              port: parseInt(data.port, 10),
+            },
+          ];
+        }
       }
 
       if (data?.sshHost || data?.sshAgentPath) {
@@ -475,8 +478,18 @@ export class DatabaseImportService {
       return cluster;
     }
 
+    const optionalString = (value: any): string | undefined => {
+      if (value === undefined || value === null) {
+        return undefined;
+      }
+
+      const normalized = String(value).trim();
+
+      return normalized === '' ? undefined : normalized;
+    };
+
     const master = cluster.master ?? {};
-    const sentinelMaster =
+    const rawSentinelMaster =
       cluster.sentinelMaster ??
       (master.name
         ? {
@@ -485,6 +498,78 @@ export class DatabaseImportService {
             password: master.password ?? cluster.password,
           }
         : undefined);
+    const sentinelMaster = rawSentinelMaster
+      ? {
+          ...rawSentinelMaster,
+          username: optionalString(rawSentinelMaster.username),
+          password: optionalString(rawSentinelMaster.password),
+        }
+      : undefined;
+
+    let host = cluster.host;
+    let port = cluster.port;
+    let nodes = cluster.nodes;
+
+    // A Sentinel entry may list several Sentinel nodes. Keep the full list in
+    // `nodes` and expose the first one as host/port for the import form.
+    const isSentinel =
+      String(cluster.type ?? '').toLowerCase() === 'sentinel' ||
+      !!sentinelMaster ||
+      Array.isArray(cluster.sentinels);
+
+    if (isSentinel && Array.isArray(cluster.sentinels ?? cluster.nodes)) {
+      const defaultPort = Number(cluster.port) || 26379;
+      const endpoints = (cluster.sentinels ?? cluster.nodes)
+        .map((node: any) => {
+          if (typeof node === 'string') {
+            const value = node.trim();
+            if (!value) {
+              return null;
+            }
+            const separator = value.lastIndexOf(':');
+            if (separator > 0 && /^\d+$/.test(value.slice(separator + 1))) {
+              return {
+                host: value.slice(0, separator),
+                port: Number(value.slice(separator + 1)) || defaultPort,
+              };
+            }
+            return { host: value, port: defaultPort };
+          }
+
+          if (!node || !node.host) {
+            return null;
+          }
+
+          return {
+            host: String(node.host),
+            port: Number(node.port) || defaultPort,
+          };
+        })
+        .filter(
+          (node: any): node is { host: string; port: number } => node !== null,
+        );
+
+      if (host !== undefined && host !== null && `${host}`.trim()) {
+        const primary = {
+          host: String(host),
+          port: Number(port) || endpoints[0]?.port || 26379,
+        };
+        if (
+          !endpoints.some(
+            (node: any) =>
+              node.host === primary.host && node.port === primary.port,
+          )
+        ) {
+          endpoints.unshift(primary);
+        }
+      }
+
+      if (endpoints.length) {
+        host = endpoints[0].host;
+        port = endpoints[0].port;
+        nodes = endpoints;
+      }
+    }
 
     let caCert = cluster.caCert;
     if (!caCert && cluster.caCertBase64) {
@@ -495,8 +580,8 @@ export class DatabaseImportService {
 
     return {
       name: cluster.name,
-      host: cluster.host,
-      port: cluster.port,
+      host,
+      port,
       db: cluster.db,
       username: cluster.username,
       password: cluster.password,
@@ -505,6 +590,7 @@ export class DatabaseImportService {
       tlsServername: cluster.tlsServername,
       type: cluster.type,
       sentinelMaster,
+      nodes,
       caCert,
       compressor: cluster.compressor,
       tags: cluster.tags,

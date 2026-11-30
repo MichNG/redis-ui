@@ -575,4 +575,34 @@ describe('DatabaseImportService', () => {
       });
     });
   });
+
+  describe('clusterToImportItem', () => {
+    it('keeps every Sentinel node from a sentinels list', () => {
+      expect(
+        DatabaseImportService.clusterToImportItem({
+          name: 'alpha',
+          type: 'sentinel',
+          sentinels: [
+            { host: 'sentinel-1', port: 26379 },
+            { host: 'sentinel-2', port: 26380 },
+          ],
+          master: { name: 'alpha', password: 'master-secret' },
+        }),
+      ).toEqual(
+        expect.objectContaining({
+          name: 'alpha',
+          host: 'sentinel-1',
+          port: 26379,
+          nodes: [
+            { host: 'sentinel-1', port: 26379 },
+            { host: 'sentinel-2', port: 26380 },
+          ],
+          sentinelMaster: expect.objectContaining({
+            name: 'alpha',
+            password: 'master-secret',
+          }),
+        }),
+      );
+    });
+  });
 });

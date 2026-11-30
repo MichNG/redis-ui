@@ -11,6 +11,7 @@ import { Validator } from 'class-validator';
 import { plainToClass } from 'class-transformer';
 import { CaCertificate } from 'src/modules/certificate/models/ca-certificate';
 import { ClientCertificate } from 'src/modules/certificate/models/client-certificate';
+import { substituteEnvVars } from 'src/utils/env-substitution';
 
 const logger = new Logger('LocalPreSetupDatabaseDiscoveryService');
 
@@ -221,6 +222,77 @@ const readFileIfPresent = async (path?: string): Promise<string | null> => {
   return null;
 };
 
+type SentinelEndpoint = { host: string; port: number };
+
+/**
+ * Optional string fields must be omitted rather than set to `""`: class-validator
+ * treats an empty string as present, so `@IsNotEmpty()` would reject a password
+ * that was intentionally left blank.
+ */
+const normalizeOptionalString = (value: any): string | undefined => {
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+
+  const normalized = String(value).trim();
+
+  return normalized === '' ? undefined : normalized;
+};
+
+/**
+ * Reads the list of Sentinel endpoints from a cluster entry.
+ *
+ * `sentinels:` is the canonical key; `nodes:`/`servers:` are accepted as
+ * aliases so a Sentinel list can use the same vocabulary as a cluster entry.
+ * Entries may be `{ host, port }` objects; `port` falls back to the entry's
+ * top-level `port`, then to the Sentinel default 26379.
+ */
+const normalizeSentinelEndpoints = (entry: any): SentinelEndpoint[] => {
+  const raw = entry.sentinels ?? entry.nodes ?? entry.servers;
+
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+
+  const defaultPort = Number(entry.port) || 26379;
+
+  return raw
+    .map((node: any): SentinelEndpoint | null => {
+      // Allow the compact "host:port" form as well as `{ host, port }`.
+      if (typeof node === 'string') {
+        const value = node.trim();
+        if (!value) {
+          return null;
+        }
+        const separator = value.lastIndexOf(':');
+        if (separator > 0 && /^\d+$/.test(value.slice(separator + 1))) {
+          return {
+            host: value.slice(0, separator),
+            port: Number(value.slice(separator + 1)) || defaultPort,
+          };
+        }
+        return { host: value, port: defaultPort };
+      }
+
+      if (!node || typeof node !== 'object') {
+        return null;
+      }
+
+      const host = node.host !== undefined ? String(node.host).trim() : '';
+      if (!host) {
+        return null;
+      }
+
+      const port = Number(node.port ?? defaultPort);
+
+      return {
+        host,
+        port: Number.isFinite(port) && port > 0 ? port : defaultPort,
+      };
+    })
+    .filter((node): node is SentinelEndpoint => node !== null);
+};
+
 /**
  * Normalizes one entry from a servers/clusters YAML file into the `Database`
  * shape consumed by the rest of the pre-setup pipeline.
@@ -230,13 +302,16 @@ const readFileIfPresent = async (path?: string): Promise<string | null> => {
  *
  *   - name: sentinel-alpha
  *     type: sentinel
- *     host: redis-a-sentinel-1
- *     port: 26379
+ *     sentinels:
+ *       - { host: redis-a-sentinel-1, port: 26379 }
+ *       - { host: redis-a-sentinel-2, port: 26379 }
  *     master: { name: alpha }
  *     tls: true
  *     caCertFile: /certs/ca.crt
  *
  * is expanded to the corresponding `Database` (`sentinelMaster`, `nodes`, …).
+ * A lone top-level `host`/`port` remains supported and is treated as the first
+ * Sentinel endpoint.
  */
 export const normalizeClusterEntry = async (
   entry: any,
@@ -250,6 +325,7 @@ export const normalizeClusterEntry = async (
     'caCertFile' in entry ||
     'caCertBase64' in entry ||
     'master' in entry ||
+    'sentinels' in entry ||
     'nodes' in entry ||
     'servers' in entry;
 
@@ -258,17 +334,26 @@ export const normalizeClusterEntry = async (
     return entry as Partial<Database>;
   }
 
-  const type = String(
-    entry.type ?? (entry.nodes || entry.servers ? 'cluster' : 'standalone'),
-  ).toLowerCase();
+  let inferredType = entry.type ?? undefined;
+  if (inferredType === undefined) {
+    if (entry.sentinels || entry.master || entry.masterName) {
+      inferredType = 'sentinel';
+    } else if (entry.nodes || entry.servers) {
+      inferredType = 'cluster';
+    } else {
+      inferredType = 'standalone';
+    }
+  }
+
+  const type = String(inferredType).toLowerCase();
 
   const database: Partial<Database> = {
     name: entry.name,
     host: entry.host,
     port: entry.port !== undefined ? Number(entry.port) : undefined,
     db: entry.db,
-    username: entry.username,
-    password: entry.password,
+    username: normalizeOptionalString(entry.username),
+    password: normalizeOptionalString(entry.password),
     tls: entry.tls,
     tlsServername: entry.tlsServername,
     verifyServerCert: entry.verifyServerCert,
@@ -283,13 +368,44 @@ export const normalizeClusterEntry = async (
   database.id = entry.id !== undefined ? String(entry.id) : uuidv4();
 
   if (type === 'sentinel') {
+    const endpoints = normalizeSentinelEndpoints(entry);
+
+    // A lone top-level host/port is still supported and acts as the primary
+    // Sentinel endpoint, even when an additional `sentinels:` list is present.
+    if (entry.host !== undefined) {
+      const host = String(entry.host).trim();
+      if (host) {
+        const primary: SentinelEndpoint = {
+          host,
+          port: Number(entry.port) || endpoints[0]?.port || 26379,
+        };
+        const alreadyListed = endpoints.some(
+          (node) => node.host === primary.host && node.port === primary.port,
+        );
+        if (!alreadyListed) {
+          endpoints.unshift(primary);
+        }
+      }
+    }
+
+    if (endpoints.length) {
+      // `Database` keeps one primary endpoint (the UI expects `host`/`port`)
+      // and all remaining Sentinel nodes in `nodes`; the connection layer
+      // combines them into the client's `sentinels` option.
+      database.host = endpoints[0].host;
+      database.port = endpoints[0].port;
+      database.nodes = endpoints.slice(1) as Database['nodes'];
+    } else if (database.port === undefined) {
+      database.port = 26379;
+    }
+
     const master = entry.master ?? {};
     const masterName = master.name ?? entry.masterName;
     if (masterName) {
       database.sentinelMaster = {
         name: String(masterName),
-        username: master.username ?? entry.username,
-        password: master.password ?? entry.password,
+        username: normalizeOptionalString(master.username ?? entry.username),
+        password: normalizeOptionalString(master.password ?? entry.password),
       } as Database['sentinelMaster'];
     }
   }
@@ -358,9 +474,11 @@ export const discoverFileDatabasesToAdd = async (
   try {
     if (await pathExists(path)) {
       const raw = (await readFile(path, 'utf8')).toString();
+      // Expand `${...}` placeholders against the environment before parsing.
+      const expanded = substituteEnvVars(raw, { source: path });
       const parsed: any = /\.ya?ml$/i.test(path)
-        ? parseYaml(raw)
-        : JSON.parse(raw);
+        ? parseYaml(expanded)
+        : JSON.parse(expanded);
 
       let entries: any[] = [];
       if (Array.isArray(parsed)) {

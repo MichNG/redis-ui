@@ -19,8 +19,10 @@ import {
   populateDefaultValues,
   getCertificateData,
   prepareDatabaseFromEnvs,
+  prepareDatabaseFromFile,
   discoverEnvDatabasesToAdd,
   discoverFileDatabasesToAdd,
+  normalizeClusterEntry,
 } from './pre-setup.discovery.util';
 
 describe('preSetupDiscoveryUtil', () => {
@@ -323,6 +325,135 @@ describe('preSetupDiscoveryUtil', () => {
         mockDatabaseToImportWithCertsFromFilePrepared,
       ]);
       expect(fsReadFileSpy).toHaveBeenCalledWith('/databases.json', 'utf8');
+    });
+  });
+
+  describe('normalizeClusterEntry', () => {
+    it('expands a sentinel entry with a list of Sentinel nodes', async () => {
+      await expect(
+        normalizeClusterEntry({
+          name: 'alpha',
+          type: 'sentinel',
+          sentinels: [
+            { host: 'sentinel-1', port: 26379 },
+            { host: 'sentinel-2', port: 26380 },
+            { host: 'sentinel-3', port: 26381 },
+          ],
+          master: { name: 'alpha', password: 'master-secret' },
+          tls: true,
+        }),
+      ).resolves.toEqual(
+        expect.objectContaining({
+          name: 'alpha',
+          host: 'sentinel-1',
+          port: 26379,
+          nodes: [
+            { host: 'sentinel-2', port: 26380 },
+            { host: 'sentinel-3', port: 26381 },
+          ],
+          sentinelMaster: expect.objectContaining({
+            name: 'alpha',
+            password: 'master-secret',
+          }),
+        }),
+      );
+    });
+
+    it('keeps a lone host/port Sentinel entry working', async () => {
+      await expect(
+        normalizeClusterEntry({
+          name: 'alpha',
+          type: 'sentinel',
+          host: 'sentinel-1',
+          port: 26379,
+          master: { name: 'alpha' },
+        }),
+      ).resolves.toEqual(
+        expect.objectContaining({
+          host: 'sentinel-1',
+          port: 26379,
+          nodes: [],
+          sentinelMaster: expect.objectContaining({ name: 'alpha' }),
+        }),
+      );
+    });
+
+    it('treats a top-level host as the primary without duplicating it', async () => {
+      await expect(
+        normalizeClusterEntry({
+          name: 'alpha',
+          type: 'sentinel',
+          host: 'sentinel-1',
+          port: 26379,
+          sentinels: [
+            { host: 'sentinel-1', port: 26379 },
+            { host: 'sentinel-2', port: 26379 },
+          ],
+          master: { name: 'alpha' },
+        }),
+      ).resolves.toEqual(
+        expect.objectContaining({
+          host: 'sentinel-1',
+          port: 26379,
+          nodes: [{ host: 'sentinel-2', port: 26379 }],
+        }),
+      );
+    });
+
+    it('ignores invalid Sentinel node entries', async () => {
+      await expect(
+        normalizeClusterEntry({
+          name: 'alpha',
+          type: 'sentinel',
+          sentinels: [
+            { port: 26379 },
+            { host: 'sentinel-1', port: 26379 },
+            { host: '  ', port: 26379 },
+          ],
+          master: { name: 'alpha' },
+        }),
+      ).resolves.toEqual(
+        expect.objectContaining({
+          host: 'sentinel-1',
+          port: 26379,
+          nodes: [],
+        }),
+      );
+    });
+
+    it('accepts compact host:port Sentinel strings', async () => {
+      await expect(
+        normalizeClusterEntry({
+          name: 'alpha',
+          type: 'sentinel',
+          port: 26379,
+          sentinels: ['sentinel-1', 'sentinel-2:26380'],
+          master: { name: 'alpha' },
+        }),
+      ).resolves.toEqual(
+        expect.objectContaining({
+          host: 'sentinel-1',
+          port: 26379,
+          nodes: [{ host: 'sentinel-2', port: 26380 }],
+        }),
+      );
+    });
+
+    it('drops empty optional passwords so validation passes', async () => {
+      const database = (await normalizeClusterEntry({
+        name: 'alpha',
+        type: 'sentinel',
+        port: 16379,
+        password: '',
+        master: { name: 'alpha', password: '' },
+        nodes: [{ host: 'sentinel-1', port: 16379 }],
+      }))!;
+
+      expect(database.password).toBeUndefined();
+      expect(database.sentinelMaster?.password).toBeUndefined();
+      await expect(
+        prepareDatabaseFromFile(database as any),
+      ).resolves.toBeTruthy();
     });
   });
 });

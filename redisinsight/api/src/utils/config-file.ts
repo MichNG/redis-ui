@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { readFileSync } from 'fs';
 import { load as parseYaml } from 'js-yaml';
+import { substituteEnvVars } from './env-substitution';
 
 /**
  * Authentication YAML configuration file support.
@@ -94,9 +95,22 @@ const readYamlFile = (path: string): unknown => {
     );
   }
 
+  // Expand `${...}` placeholders against the environment before parsing, so a
+  // deployed auth file can reference secrets/URLs supplied at runtime.
+  let expanded: string;
+  try {
+    expanded = substituteEnvVars(text, { source: path });
+  } catch (error) {
+    throw new Error(
+      `Authentication configuration file "${path}" references an unresolved environment variable: ${
+        (error as Error).message
+      }`,
+    );
+  }
+
   let parsed: unknown;
   try {
-    parsed = parseYaml(text);
+    parsed = parseYaml(expanded);
   } catch (error) {
     throw new Error(
       `Authentication configuration file "${path}" is not valid YAML: ${

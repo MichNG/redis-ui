@@ -54,6 +54,14 @@ Authentication, RBAC and the server/cluster list are three separate YAML files, 
 | `ri/rbac.yaml` | `RI_RBAC_CONFIG_FILE` | `rbac:` policy with the five built-in role IDs |
 | `ri/clusters.yaml` | `RI_DATABASES_CONFIG_FILE` | `clusters:` list added at startup (the two Sentinel clusters) |
 
+All three files support `${NAME}`, `${NAME:-default}`, `${NAME-default}` and the
+`$${NAME}` escape; placeholders are expanded from the API container's
+environment before the YAML is parsed (an unresolved placeholder without a
+default fails startup).
+
+Each Sentinel cluster in `ri/clusters.yaml` lists all three Sentinel nodes via
+`sentinels:`; the first entry is the primary and the rest are fallbacks.
+
 `Import from file` in the UI accepts JSON or YAML (a bare list, `databases:` or `clusters:`).
 
 ## Usage

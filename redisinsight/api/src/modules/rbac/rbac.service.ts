@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { readFileSync } from 'fs';
 import { load as parseYaml } from 'js-yaml';
 import config, { Config } from 'src/utils/config';
+import { substituteEnvVars } from 'src/utils/env-substitution';
 import {
   RBAC_DENY_AUDIT_LIMIT,
   RBAC_RESOURCES,
@@ -76,7 +77,11 @@ export class RbacService {
       let parsed: any;
       try {
         const raw = readFileSync(file, 'utf8');
-        parsed = /\.ya?ml$/i.test(file) ? parseYaml(raw) : JSON.parse(raw);
+        // Expand `${...}` placeholders against the environment before parsing.
+        const expanded = substituteEnvVars(raw, { source: file });
+        parsed = /\.ya?ml$/i.test(file)
+          ? parseYaml(expanded)
+          : JSON.parse(expanded);
       } catch (error) {
         throw new Error(
           `RBAC configuration file "${file}" could not be read or parsed: ${

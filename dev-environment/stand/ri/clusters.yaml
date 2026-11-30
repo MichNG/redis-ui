@@ -15,8 +15,10 @@
 clusters:
   - name: sentinel-alpha
     type: sentinel
-    host: redis-a-sentinel-1
-    port: 26379
+    sentinels:
+      - { host: redis-a-sentinel-1, port: 26379 }
+      - { host: redis-a-sentinel-2, port: 26379 }
+      - { host: redis-a-sentinel-3, port: 26379 }
     password: redispw
     tls: true
     verifyServerCert: true
@@ -27,8 +29,10 @@ clusters:
 
   - name: sentinel-beta
     type: sentinel
-    host: redis-b-sentinel-1
-    port: 26379
+    sentinels:
+      - { host: redis-b-sentinel-1, port: 26379 }
+      - { host: redis-b-sentinel-2, port: 26379 }
+      - { host: redis-b-sentinel-3, port: 26379 }
     password: redispw
     tls: true
     verifyServerCert: true

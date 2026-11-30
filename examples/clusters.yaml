@@ -16,8 +16,12 @@ clusters:
 
   - name: orders-sentinel
     type: sentinel
-    host: sentinel-1.example.com
-    port: 26379
+    # List every Sentinel node; the first one is treated as the primary.
+    # A lone host/port pair is still accepted for single-node Sentinel setups.
+    sentinels:
+      - { host: sentinel-1.example.com, port: 26379 }
+      - { host: sentinel-2.example.com, port: 26379 }
+      - { host: sentinel-3.example.com, port: 26379 }
     password: change-me
     tls: true
     caCertFile: /config/ca.crt

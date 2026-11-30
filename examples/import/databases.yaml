@@ -21,6 +21,10 @@
 - name: orders-sentinel
   host: sentinel-1.example.com
   port: 26379
+  nodes:
+    - { host: sentinel-1.example.com, port: 26379 }
+    - { host: sentinel-2.example.com, port: 26379 }
+    - { host: sentinel-3.example.com, port: 26379 }
   password: change-me
   tls: true
   verifyServerCert: true

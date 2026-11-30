@@ -97,8 +97,14 @@ OIDC Authorization Code + PKCE against any compliant provider (Keycloak is the r
   built-in role IDs match Feature Form: `viewer`, `operator`, `workspace_admin`,
   `global_admin`, `model`; `auth.bootstrapGlobalAdmins` seeds `global_admin`.
 * `RI_DATABASES_CONFIG_FILE` — a `clusters:` list (standalone / sentinel / cluster) added at
-  startup through the idempotent pre-setup pipeline; `caCertFile` reads a PEM file.
+  startup through the idempotent pre-setup pipeline; `caCertFile` reads a PEM file. Sentinel
+  entries accept a `sentinels:` list (`{ host, port }`) so every Sentinel node is dialed, not
+  just the first one.
 * Per-field `RI_*` environment variables remain supported and act as defaults.
+* All three YAML files are expanded against the environment before parsing
+  (`api/src/utils/env-substitution.ts`): `${NAME}`, `${NAME:-default}`,
+  `${NAME-default}` and the `$${NAME}` escape. An unresolved placeholder without
+  a default fails startup with the file and variable named.
 
 ### 7. Database import — JSON or YAML
 

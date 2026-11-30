@@ -384,6 +384,37 @@ describe('IoredisRedisConnectionStrategy', () => {
     });
   });
 
+  describe('getSentinelEndpoints', () => {
+    it('combines the primary endpoint with discovered Sentinel nodes and dedupes', () => {
+      expect(
+        service['getSentinelEndpoints']({
+          ...mockSentinelDatabaseWithTlsAuth,
+          host: 'sentinel-1',
+          port: 26379,
+          nodes: [
+            { host: 'sentinel-2', port: 26379 },
+            { host: 'sentinel-1', port: 26379 },
+            { host: '', port: 26379 },
+          ],
+        }),
+      ).toEqual([
+        { host: 'sentinel-1', port: 26379 },
+        { host: 'sentinel-2', port: 26379 },
+      ]);
+    });
+
+    it('falls back to the primary endpoint when there are no nodes', () => {
+      expect(
+        service['getSentinelEndpoints']({
+          ...mockSentinelDatabaseWithTlsAuth,
+          host: 'sentinel-1',
+          port: 26379,
+          nodes: undefined,
+        }),
+      ).toEqual([{ host: 'sentinel-1', port: 26379 }]);
+    });
+  });
+
   describe('getTLSConfig', () => {
     it('should reject unauthorized when verifyServerCert is true', async () => {
       const config = await service['getTLSConfig']({

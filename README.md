@@ -133,6 +133,39 @@ RBAC (`RI_RBAC_CONFIG_FILE`) uses a separate `rbac:` document — see
 [`dev-environment/stand/ri/auth.yaml`](dev-environment/stand/ri/auth.yaml) and
 [`dev-environment/stand/ri/rbac.yaml`](dev-environment/stand/ri/rbac.yaml).
 
+#### Environment-variable substitution
+
+All three YAML files (`auth.yaml`, `rbac.yaml`, `clusters.yaml`) are expanded
+against the environment **before** they are parsed, so a deployed file can
+reference secrets and hostnames that are only known at runtime:
+
+```yaml
+auth:
+  oidcIssuerURL: ${RI_OIDC_ISSUER}
+  clientSecret: "${RI_OIDC_CLIENT_SECRET}"
+  session:
+    secret: ${RI_SESSION_SECRET}
+clusters:
+  - name: cache
+    host: ${REDIS_HOST}
+    port: ${REDIS_PORT}
+    password: ${REDIS_PASSWORD}
+```
+
+| Syntax | Meaning |
+| --- | --- |
+| `${NAME}` | value of `NAME`; **startup fails** when `NAME` is unset |
+| `${NAME:-default}` | `NAME` when set and non-empty, otherwise `default` |
+| `${NAME-default}` | `NAME` when set, otherwise `default` (an empty value is kept) |
+| `$${NAME}` | a literal `${NAME}` — escape hatch for regexes/docs |
+
+Values are inserted verbatim before parsing, so unquoted placeholders also work
+for numbers and booleans (`port: ${REDIS_PORT}`). Quote the placeholder when the
+environment value may contain YAML metacharacters (`:`, `#`, leading spaces,
+quotes): `password: "${REDIS_PASSWORD}"`. An unresolved placeholder without a
+default aborts startup with an error naming the file and the variable, rather
+than silently leaving a broken value behind.
+
 ### Authorization (legacy env / policy sources)
 
 | Variable | Default | Meaning |
@@ -189,8 +222,10 @@ at startup (idempotent: re-applied on boot, removed when deleted from the file).
 clusters:
   - name: sentinel-alpha
     type: sentinel
-    host: redis-a-sentinel-1
-    port: 26379
+    sentinels:                     # every Sentinel node; first = primary
+      - { host: redis-a-sentinel-1, port: 26379 }
+      - { host: redis-a-sentinel-2, port: 26379 }
+      - { host: redis-a-sentinel-3, port: 26379 }
     password: redispw
     tls: true
     verifyServerCert: true
@@ -203,6 +238,10 @@ clusters:
 ```
 
 See [`dev-environment/stand/ri/clusters.yaml`](dev-environment/stand/ri/clusters.yaml).
+
+For `type: sentinel`, `sentinels:` lists every Sentinel node (`{ host, port }`); the first
+entry is stored as the primary endpoint and the rest are used as fallback nodes. A lone
+`host`/`port` pair remains valid for single-node Sentinel deployments.
 
 ### Importing connections (JSON or YAML)
 

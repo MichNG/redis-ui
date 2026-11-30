@@ -122,6 +122,41 @@ export class IoredisRedisConnectionStrategy extends RedisConnectionStrategy {
   }
 
   /**
+   * Builds the list of Sentinel endpoints for the client.
+   *
+   * `Database` stores the primary Sentinel node in `host`/`port` and the other
+   * discovered nodes in `nodes`; ioredis expects the full list in `sentinels`.
+   * Duplicates are removed so a node that is both the primary and reported by
+   * `SENTINEL SENTINELS` is not dialed twice.
+   */
+  private getSentinelEndpoints(
+    database: Database,
+  ): Array<{ host: string; port: number }> {
+    const endpoints = [
+      { host: database.host, port: database.port },
+      ...(database.nodes ?? []),
+    ].filter(
+      (endpoint) => !!endpoint.host && Number.isFinite(Number(endpoint.port)),
+    );
+
+    const seen = new Set<string>();
+
+    return endpoints
+      .filter((endpoint) => {
+        const key = `${endpoint.host}:${endpoint.port}`;
+        if (seen.has(key)) {
+          return false;
+        }
+        seen.add(key);
+        return true;
+      })
+      .map((endpoint) => ({
+        host: String(endpoint.host),
+        port: Number(endpoint.port),
+      }));
+  }
+
+  /**
    * Normalize data to be compatible with redis library sentinel connection options
    * @param clientMetadata
    * @param database
@@ -144,9 +179,7 @@ export class IoredisRedisConnectionStrategy extends RedisConnectionStrategy {
       ...baseOptions,
       host: undefined,
       port: undefined,
-      sentinels: [
-        { host: database.host, port: database.port, ...(database.nodes || []) },
-      ],
+      sentinels: this.getSentinelEndpoints(database),
       name: sentinelMaster?.name,
       sentinelUsername: database.username,
       sentinelPassword: database.password,
