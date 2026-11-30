@@ -201,7 +201,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Post to Slack
-        if: ${{ secrets.SLACK_TEST_REPORT_KEY != '' }}
         uses: slackapi/slack-github-action@v4.0.0
         with:
           method: chat.postMessage
