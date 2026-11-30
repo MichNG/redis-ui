@@ -10,7 +10,6 @@ import { NotificationCenter } from './components/NotificationCenter';
 export class SidebarPanel extends BasePage {
   // Main navigation
   readonly mainNavigation: Locator;
-  readonly cloudLink: Locator;
   readonly settingsButton: Locator;
   readonly githubLink: Locator;
 
@@ -36,7 +35,6 @@ export class SidebarPanel extends BasePage {
 
     // Main navigation (redisLogo inherited from BasePage)
     this.mainNavigation = page.getByRole('navigation', { name: 'Main navigation' });
-    this.cloudLink = page.getByTestId('create-cloud-db-link');
     this.settingsButton = page
       .getByTestId('settings-page-btn')
       .or(page.locator('[data-testid="Settings page button"]'));

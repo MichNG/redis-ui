@@ -19,7 +19,9 @@ name: E2E Playwright Tests (v2)
 # label is how you rerun it.
 
 on:
-  # Case 5.
+  # Manual-only in this public fork. The upstream Dependabot / nightly triggers
+  # rely on Redis-internal secrets and staging infrastructure that are not
+  # available here, and would otherwise create failed `staging` deployments.
   workflow_dispatch:
     inputs:
       environment:
@@ -32,20 +34,6 @@ on:
         description: 'Enable SSH debugging'
         type: boolean
         default: false
-
-  # Cases 1 and 2. The branch name is the only way to limit this to Dependabot: a
-  # `pull_request` trigger cannot filter on who opened the PR, so it would start a
-  # run on every PR in the repo just to work out that it is not wanted.
-  push:
-    branches: ['dependabot/**']
-
-  # Case 3, and `skip-e2e`.
-  pull_request:
-    types: [labeled]
-
-  # Case 4.
-  schedule:
-    - cron: '0 0 * * *'
 
 concurrency:
   # One run per branch at a time. A new push replaces the one already going,
@@ -213,6 +201,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Post to Slack
+        if: ${{ secrets.SLACK_TEST_REPORT_KEY != '' }}
         uses: slackapi/slack-github-action@v4.0.0
         with:
           method: chat.postMessage

@@ -21,7 +21,6 @@ export class DatabasesPage extends BasePage {
 
   // Page-level elements
   readonly connectDatabaseButton: Locator;
-  readonly createCloudDatabaseButton: Locator;
   readonly importFromFileButton: Locator;
 
   constructor(page: Page) {
@@ -36,7 +35,6 @@ export class DatabasesPage extends BasePage {
 
     // Page-level elements
     this.connectDatabaseButton = page.getByTestId('add-redis-database-short');
-    this.createCloudDatabaseButton = page.getByRole('button', { name: /create free cloud database/i });
     this.importFromFileButton = page.getByTestId('option-btn-import');
   }
 

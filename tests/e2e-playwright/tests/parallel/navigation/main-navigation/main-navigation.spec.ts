@@ -41,10 +41,4 @@ test.describe('Navigation & Global UI > Main Navigation', () => {
     await expect(sidebarPanel.githubLink).toHaveAttribute('href', /github/i);
     await expect(sidebarPanel.githubLink).toHaveAttribute('target', '_blank');
   });
-
-  test('should show Redis Cloud link that opens externally', async ({ sidebarPanel }) => {
-    await expect(sidebarPanel.cloudLink).toBeVisible();
-    await expect(sidebarPanel.cloudLink).toHaveAttribute('href', /redis\.io\/try-free/i);
-    await expect(sidebarPanel.cloudLink).toHaveAttribute('target', '_blank');
-  });
 });

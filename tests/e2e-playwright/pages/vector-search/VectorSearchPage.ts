@@ -82,7 +82,9 @@ export class VectorSearchPage extends InstancePage {
     await this.gotoDatabase(databaseId);
     // Clear the in-memory "last viewed page" so the Search tab always
     // opens the index list instead of restoring a previous sub-page.
-    await this.page.evaluate(() => (window as any).__TEST_resetVectorSearchLastPage?.());
+    await this.page.evaluate(() => {
+      (window as unknown as { __TEST_resetVectorSearchLastPage?: () => void }).__TEST_resetVectorSearchLastPage?.();
+    });
     await this.navigationTabs.gotoSearch();
     await this.waitForLoad();
   }
