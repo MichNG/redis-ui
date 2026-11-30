@@ -19,7 +19,6 @@ jobs:
   e2e-chromium:
     name: E2E Chromium (Web Build)
     runs-on: ubuntu-latest
-    environment: ${{ inputs.environment }}
     timeout-minutes: 60
     env:
       E2E_CLOUD_DATABASE_USERNAME: ${{ secrets.E2E_CLOUD_DATABASE_USERNAME }}

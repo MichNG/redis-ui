@@ -13,7 +13,6 @@ jobs:
     uses: ./.github/workflows/build.yml
     secrets: inherit
     with:
-      environment: "staging"
       target: "all"
 
   aws:

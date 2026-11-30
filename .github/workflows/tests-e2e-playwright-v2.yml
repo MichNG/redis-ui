@@ -134,7 +134,6 @@ jobs:
     uses: ./.github/workflows/tests-e2e-playwright-chromium.yml
     secrets: inherit
     with:
-      environment: ${{ inputs.environment || 'staging' }}
       debug: ${{ inputs.debug || false }}
 
   # Build Docker image for Docker tests
@@ -154,7 +153,6 @@ jobs:
     uses: ./.github/workflows/tests-e2e-playwright-docker.yml
     secrets: inherit
     with:
-      environment: ${{ inputs.environment || 'staging' }}
       debug: ${{ inputs.debug || false }}
 
   # Build Linux AppImage for Electron tests
@@ -164,7 +162,6 @@ jobs:
     uses: ./.github/workflows/pipeline-build-linux.yml
     secrets: inherit
     with:
-      environment: ${{ inputs.environment || 'staging' }}
       target: 'build_linux_appimage_x64'
       debug: ${{ inputs.debug || false }}
       enterprise: false
@@ -176,7 +173,6 @@ jobs:
     uses: ./.github/workflows/tests-e2e-playwright-electron.yml
     secrets: inherit
     with:
-      environment: ${{ inputs.environment || 'staging' }}
       debug: ${{ inputs.debug || false }}
 
   # Alert on any non-success nightly result (incl. 'cancelled' from a timeout).
