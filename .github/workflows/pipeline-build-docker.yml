@@ -4,7 +4,7 @@ on:
     inputs:
       environment:
         description: Environment for build
-        default: 'staging'
+        default: 'development'
         type: string
 
       for_e2e_tests:

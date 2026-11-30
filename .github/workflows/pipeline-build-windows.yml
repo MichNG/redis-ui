@@ -4,7 +4,7 @@ on:
     inputs:
       environment:
         description: Environment for build
-        default: 'staging'
+        default: 'development'
         type: string
 
       debug:
@@ -61,8 +61,8 @@ jobs:
           rm -rf release/win-unpacked
         shell: bash
 
-      - name: Build windows exe (staging)
-        if: (vars.ENV == 'staging' ||  vars.ENV == 'development')
+      - name: Build windows exe (development)
+        if: vars.ENV == 'development'
         run: |
           npm run package:stage -- -c.win.signtoolOptions.certificateSha1=${{ secrets.WIN_CSC_DIGICERT_CERT_SHA1 }}
           rm -rf release/win-unpacked

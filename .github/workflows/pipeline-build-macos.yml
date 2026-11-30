@@ -5,7 +5,7 @@ on:
       environment:
         description: Environment for build
         required: false
-        default: 'staging'
+        default: 'development'
         type: string
 
       target:
@@ -74,8 +74,8 @@ jobs:
           rm -rf release/mac
           mv release/mas-universal/Redis-Insight-mac-universal-mas.pkg release/Redis-Insight-mac-universal-mas.pkg
 
-      - name: Build macos dmg (staging)
-        if: (vars.ENV == 'staging' || vars.ENV == 'development') && inputs.target == vars.ALL
+      - name: Build macos dmg (development)
+        if: vars.ENV == 'development' && inputs.target == vars.ALL
         run: |
           unset CSC_LINK
 

@@ -6,7 +6,7 @@ on:
       environment:
         description: Environment for build
         required: false
-        default: 'staging'
+        default: 'development'
         type: string
 
       target:
@@ -150,8 +150,8 @@ jobs:
         if: vars.ENV == 'production' && steps.resolve-targets.outputs.mode == 'default'
         run: npm run package:prod -- --linux ${{ matrix.defaultTargets }}
 
-      - name: Build linux packages (staging)
-        if: (vars.ENV == 'staging' || vars.ENV == 'development') && steps.resolve-targets.outputs.mode == 'default'
+      - name: Build linux packages (development)
+        if: vars.ENV == 'development' && steps.resolve-targets.outputs.mode == 'default'
         run: npm run package:stage -- --linux ${{ matrix.defaultTargets }}
 
       - name: Build linux packages (custom)

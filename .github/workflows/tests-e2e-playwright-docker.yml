@@ -6,7 +6,7 @@ on:
       environment:
         description: 'Environment to run tests'
         type: string
-        default: 'staging'
+        default: 'development'
       debug:
         description: 'Enable SSH debugging'
         type: boolean
@@ -73,7 +73,7 @@ jobs:
             | grep '^NODE_ENV=' || true)
           echo "image carries ${node_env:-no NODE_ENV}"
           if [ -z "$node_env" ] || [ "$node_env" = "NODE_ENV=" ]; then
-            echo "::warning::Image built without NODE_ENV; compose pins it to staging for this run"
+            echo "::warning::Image built without NODE_ENV; compose pins it to development for this run"
           fi
 
       - name: Start Redis test environment

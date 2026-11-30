@@ -6,7 +6,7 @@ on:
       environment:
         description: 'Environment to run tests'
         type: string
-        default: 'staging'
+        default: 'development'
       debug:
         description: 'Enable SSH debugging'
         type: boolean
