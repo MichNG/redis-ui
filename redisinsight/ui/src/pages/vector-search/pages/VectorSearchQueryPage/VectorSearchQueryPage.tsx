@@ -34,11 +34,7 @@ export const VectorSearchQueryPage = () => {
     }
   }, [location.search])
 
-  const {
-    loading,
-    error,
-    stringData: indexes,
-  } = useRedisearchListData()
+  const { stringData: indexes } = useRedisearchListData()
 
   const decodedIndexName = decodeIndexNameFromUrl(indexName)
 

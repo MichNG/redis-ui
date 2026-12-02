@@ -60,7 +60,14 @@ export const useRedisearchListData = () => {
     dispatch(
       isNative ? fetchSearchIndexesAction() : fetchRedisearchListAction(),
     )
-  }, [dispatch, instanceHost, isNative, engineReady, nativeLoadedFor, instanceId])
+  }, [
+    dispatch,
+    instanceHost,
+    isNative,
+    engineReady,
+    nativeLoadedFor,
+    instanceId,
+  ])
 
   // True once the list for the *current* instance has been loaded. Consumers
   // must use this instead of `loading === false` to avoid treating the initial

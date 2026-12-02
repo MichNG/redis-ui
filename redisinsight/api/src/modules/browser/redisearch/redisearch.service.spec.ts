@@ -45,7 +45,6 @@ const mockCreateRedisearchIndexDto = {
   ],
 };
 
-
 describe('RedisearchService', () => {
   const standaloneClient = mockStandaloneRedisClient;
   const clusterClient = mockClusterRedisClient;
