@@ -2,10 +2,19 @@ import { useContext, useEffect } from 'react'
 import { useAppDispatch, useAppSelector } from 'uiSrc/slices/hooks'
 import { useLocation } from 'react-router-dom'
 import { isNumber } from 'lodash'
-import { BrowserStorageItem, FeatureFlags } from 'uiSrc/constants'
+import {
+  BrowserStorageItem,
+  DEFAULT_THEME,
+  FeatureFlags,
+} from 'uiSrc/constants'
 import { BuildType } from 'uiSrc/constants/env'
 import { BUILD_FEATURES } from 'uiSrc/constants/featuresHighlighting'
 import { localStorageService, setObjectStorage } from 'uiSrc/services'
+import {
+  clearProfileScopedBrowserState,
+  isDifferentAuthUser,
+  setLastAuthUserId,
+} from 'uiSrc/services/userPreferences'
 
 import {
   appFeatureFlagsFeaturesSelector,
@@ -34,11 +43,19 @@ import { fetchCustomTutorials } from 'uiSrc/slices/workbench/wb-custom-tutorials
 import { ONBOARDING_FEATURES } from 'uiSrc/components/onboarding-features'
 import { fetchContentRecommendations } from 'uiSrc/slices/recommendations/recommendations'
 import { fetchGuideLinksAction } from 'uiSrc/slices/content/guide-links'
-import { setCapability, setDbConfig } from 'uiSrc/slices/app/context'
+import {
+  setCapability,
+  setDbConfig,
+  resetDatabaseContext,
+} from 'uiSrc/slices/app/context'
 
 import { fetchProfile } from 'uiSrc/slices/oauth/cloud'
 import { fetchDBSettings } from 'uiSrc/slices/app/db-settings'
-import { connectedInstanceSelector } from 'uiSrc/slices/instances/instances'
+import {
+  connectedInstanceSelector,
+  resetConnectedInstance,
+} from 'uiSrc/slices/instances/instances'
+import { authSelector } from 'uiSrc/slices/auth/auth'
 import { DatabaseSettingsData } from 'uiSrc/slices/interfaces'
 import { ThemeContext } from 'uiSrc/contexts/themeContext'
 import i18n from 'uiSrc/i18n'
@@ -48,6 +65,7 @@ const Config = () => {
   const serverInfo = useAppSelector(appServerInfoSelector)
   const { id } = useAppSelector(connectedInstanceSelector)
   const { config, spec } = useAppSelector(userSettingsSelector)
+  const { authEnabled, user } = useAppSelector(authSelector)
   const {
     [FeatureFlags.cloudSso]: cloudSsoFeature,
     [FeatureFlags.envDependent]: envDependentFeature,
@@ -117,6 +135,22 @@ const Config = () => {
       checkAndSetLanguage()
     }
   }, [config])
+
+  // Profile isolation: when a *different* identity signs in on this browser,
+  // drop the previous user's ephemeral client state (home workspace, cached DB
+  // index, browser view, CLI history, ...). Durable preferences live in the
+  // per-user settings row, so nothing that belongs to them is lost.
+  useEffect(() => {
+    if (!authEnabled || !user?.userId) {
+      return
+    }
+    if (isDifferentAuthUser(user.userId)) {
+      clearProfileScopedBrowserState()
+      dispatch(resetDatabaseContext())
+      dispatch(resetConnectedInstance())
+    }
+    setLastAuthUserId(user.userId)
+  }, [authEnabled, user?.userId])
 
   useEffect(() => {
     if (config && spec && envDependentFeature?.flag) {
@@ -216,9 +250,16 @@ const Config = () => {
   }
 
   const checkAndSetTheme = () => {
-    const theme = config?.theme
-    if (theme && localStorageService.get(BrowserStorageItem.theme) !== theme)
+    // Settings are per user. A brand-new profile has no `theme` yet: apply the
+    // default rather than leaving whatever the previous user's browser had
+    // applied at ThemeProvider construction time (that is the inheritance we
+    // must avoid).
+    const theme =
+      config?.theme || (authEnabled && user ? DEFAULT_THEME : undefined)
+
+    if (theme && localStorageService.get(BrowserStorageItem.theme) !== theme) {
       changeTheme(theme)
+    }
   }
 
   const checkAndSetLanguage = () => {

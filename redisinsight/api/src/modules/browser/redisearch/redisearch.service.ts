@@ -1,4 +1,4 @@
-import { isUndefined, toNumber, uniq } from 'lodash';
+import { uniq } from 'lodash';
 import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import ERROR_MESSAGES from 'src/constants/error-messages';
 import { catchRedisSearchError } from 'src/utils';
@@ -8,33 +8,21 @@ import {
   IndexInfoDto,
   IndexInfoRequestBodyDto,
   ListRedisearchIndexesResponse,
-  SearchRedisearchDto,
 } from 'src/modules/browser/redisearch/dto';
-import { GetKeysWithDetailsResponse } from 'src/modules/browser/keys/dto';
-import { DEFAULT_MATCH } from 'src/constants';
 import { plainToInstance } from 'class-transformer';
-import { BrowserHistoryMode, RedisString } from 'src/common/constants';
-import { CreateBrowserHistoryDto } from 'src/modules/browser/browser-history/dto';
-import { BrowserHistoryService } from 'src/modules/browser/browser-history/browser-history.service';
 import { DatabaseClientFactory } from 'src/modules/database/providers/database.client.factory';
 import { QueryLibraryService } from 'src/modules/query-library/query-library.service';
-import {
-  RedisClient,
-  RedisClientCommandArgument,
-} from 'src/modules/redis/client';
+import { RedisClient } from 'src/modules/redis/client';
 import { convertIndexInfoReply } from '../utils/redisIndexInfo';
 import { getShards } from '../utils';
 import { IndexDeleteRequestBodyDto } from './dto/index.delete.dto';
 
 @Injectable()
 export class RedisearchService {
-  private maxSearchResults: Map<string, null | number> = new Map();
-
   private logger = new Logger('RedisearchService');
 
   constructor(
     private databaseClientFactory: DatabaseClientFactory,
-    private browserHistory: BrowserHistoryService,
     private queryLibraryService: QueryLibraryService,
   ) {}
 
@@ -179,97 +167,6 @@ export class RedisearchService {
       this.logger.error('Failed to get index info', e, clientMetadata);
 
       throw catchRedisSearchError(e);
-    }
-  }
-
-  /**
-   * Search for key names using RediSearch module
-   * Response is the same as for keys "scan" to have the same behaviour in the browser
-   * @param clientMetadata
-   * @param dto
-   */
-  public async search(
-    clientMetadata: ClientMetadata,
-    dto: SearchRedisearchDto,
-  ): Promise<GetKeysWithDetailsResponse> {
-    this.logger.debug('Searching keys using redisearch.', clientMetadata);
-
-    try {
-      const { index, query, offset, limit } = dto;
-
-      const client: RedisClient =
-        await this.databaseClientFactory.getOrCreateClient(clientMetadata);
-
-      if (isUndefined(this.maxSearchResults.get(clientMetadata.databaseId))) {
-        try {
-          const [[, maxSearchResults]] = (await client.sendCommand(
-            ['FT.CONFIG', 'GET', 'MAXSEARCHRESULTS'],
-            { replyEncoding: 'utf8' },
-          )) as [[string, string]];
-
-          this.maxSearchResults.set(
-            clientMetadata.databaseId,
-            toNumber(maxSearchResults),
-          );
-        } catch (error) {
-          this.maxSearchResults.set(clientMetadata.databaseId, null);
-        }
-      }
-      // Workaround: recalculate limit to not query more then MAXSEARCHRESULTS
-      let safeLimit = limit;
-      const maxSearchResult = this.maxSearchResults.get(
-        clientMetadata.databaseId,
-      );
-
-      if (maxSearchResult && offset + limit > maxSearchResult) {
-        safeLimit =
-          offset <= maxSearchResult ? maxSearchResult - offset : limit;
-      }
-
-      const [total, ...keyNames] = (await client.sendCommand([
-        'FT.SEARCH',
-        index,
-        query,
-        'NOCONTENT',
-        'LIMIT',
-        offset,
-        safeLimit,
-      ])) as [number, RedisString[]];
-
-      let type;
-      if (keyNames.length) {
-        type = await client.sendCommand(
-          ['TYPE', keyNames[0] as unknown as RedisClientCommandArgument],
-          { replyEncoding: 'utf8' },
-        );
-      }
-
-      // Do not save default match "*"
-      if (query !== DEFAULT_MATCH) {
-        await this.browserHistory.create(
-          clientMetadata,
-          plainToInstance(CreateBrowserHistoryDto, {
-            filter: { match: query, type: null },
-            mode: BrowserHistoryMode.Redisearch,
-          }),
-        );
-      }
-
-      return plainToInstance(GetKeysWithDetailsResponse, {
-        cursor: limit + offset >= total ? 0 : limit + offset,
-        total,
-        scanned: keyNames.length + offset,
-        keys: keyNames.map((name) => ({ name, type })),
-        maxResults: maxSearchResult,
-      });
-    } catch (e) {
-      this.logger.error(
-        'Failed to search keys using redisearch index',
-        e,
-        clientMetadata,
-      );
-
-      throw catchRedisSearchError(e, { searchLimit: dto.limit });
     }
   }
 

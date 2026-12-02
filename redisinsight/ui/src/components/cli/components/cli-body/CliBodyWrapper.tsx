@@ -83,7 +83,15 @@ const CliBodyWrapper = () => {
   const confirmationText = name || `${host}:${port}`
 
   useEffect(() => {
-    if (!cliClientUuid) {
+    if (cliClientUuid) {
+      return
+    }
+
+    // A CLI client can only be *used* by identities holding `workbench.execute`
+    // (CLI and Workbench share that permission). Creating one for a read-only
+    // user would just produce a 403 "Access denied: workbench.execute". So do
+    // not even open a client: the run control is already gated below.
+    if (canOnInstance(PermissionResource.Workbench, PermissionAction.Execute)) {
       dispatch(
         createCliClientAction(
           instanceId,
@@ -95,12 +103,14 @@ const CliBodyWrapper = () => {
           },
         ),
       )
-      dispatch(
-        concatToOutput(
-          InitOutputText(host, port, db, !data.length, handleWorkbenchClick),
-        ),
-      )
     }
+
+    dispatch(
+      concatToOutput(
+        InitOutputText(host, port, db, !data.length, handleWorkbenchClick),
+      ),
+    )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {

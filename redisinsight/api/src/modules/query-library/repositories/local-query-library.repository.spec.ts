@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { faker } from '@faker-js/faker';
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { mockSessionMetadata } from 'src/__mocks__';
 import { EncryptionService } from 'src/modules/encryption/encryption.service';
 import { QueryLibraryEntity } from '../entities/query-library.entity';
@@ -93,10 +93,18 @@ describe('LocalQueryLibraryRepository', () => {
       expect(result).toBeDefined();
       expect(result).toHaveLength(2);
       expect(typeormRepo.find).toHaveBeenCalledWith({
-        where: {
-          databaseId: mockDatabaseId,
-          indexName: 'idx:bikes_vss',
-        },
+        where: [
+          {
+            databaseId: mockDatabaseId,
+            indexName: 'idx:bikes_vss',
+            ownerUserId: mockSessionMetadata.userId,
+          },
+          {
+            databaseId: mockDatabaseId,
+            indexName: 'idx:bikes_vss',
+            shared: true,
+          },
+        ],
         order: { createdAt: 'ASC' },
       });
     });
@@ -110,7 +118,14 @@ describe('LocalQueryLibraryRepository', () => {
       });
 
       expect(typeormRepo.find).toHaveBeenCalledWith({
-        where: { databaseId: mockDatabaseId, indexName },
+        where: [
+          {
+            databaseId: mockDatabaseId,
+            indexName,
+            ownerUserId: mockSessionMetadata.userId,
+          },
+          { databaseId: mockDatabaseId, indexName, shared: true },
+        ],
         order: { createdAt: 'ASC' },
       });
     });
@@ -318,6 +333,86 @@ describe('LocalQueryLibraryRepository', () => {
 
       expect(result).toHaveLength(3);
       expect(typeormRepo.save).toHaveBeenCalledTimes(3);
+    });
+  });
+
+  describe('ownership isolation (GAP-30)', () => {
+    it('stamps the creator as owner and keeps the item private on create', async () => {
+      const dto = createQueryLibraryItemDtoFactory.build();
+
+      await repository.create(mockSessionMetadata, mockDatabaseId, dto);
+
+      const savedEntity = typeormRepo.save.mock.calls[0][0];
+      expect(savedEntity.ownerUserId).toBe(mockSessionMetadata.userId);
+      expect(savedEntity.shared).toBe(false);
+    });
+
+    it("hides another user's private item on getOne (404)", async () => {
+      const entity = queryLibraryEntityFactory.build({
+        databaseId: mockDatabaseId,
+        ownerUserId: 'someone-else',
+        shared: false,
+      });
+      typeormRepo.findOneBy.mockResolvedValueOnce(entity);
+
+      await expect(
+        repository.getOne(mockSessionMetadata, mockDatabaseId, entity.id),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it("returns another user's shared item on getOne", async () => {
+      const entity = queryLibraryEntityFactory.build({
+        databaseId: mockDatabaseId,
+        ownerUserId: 'someone-else',
+        shared: true,
+      });
+      typeormRepo.findOneBy.mockResolvedValueOnce(entity);
+
+      await expect(
+        repository.getOne(mockSessionMetadata, mockDatabaseId, entity.id),
+      ).resolves.toBeDefined();
+    });
+
+    it("forbids updating another user's private item", async () => {
+      const entity = queryLibraryEntityFactory.build({
+        databaseId: mockDatabaseId,
+        ownerUserId: 'someone-else',
+        shared: false,
+      });
+      typeormRepo.findOneBy.mockResolvedValueOnce(entity);
+
+      await expect(
+        repository.update(mockSessionMetadata, mockDatabaseId, entity.id, {
+          name: 'hacked',
+        }),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it("forbids deleting another user's private item", async () => {
+      const entity = queryLibraryEntityFactory.build({
+        databaseId: mockDatabaseId,
+        ownerUserId: 'someone-else',
+        shared: false,
+      });
+      typeormRepo.findOneBy.mockResolvedValueOnce(entity);
+
+      await expect(
+        repository.delete(mockSessionMetadata, mockDatabaseId, entity.id),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('allows the owner to update their own item', async () => {
+      const entity = queryLibraryEntityFactory.build({
+        databaseId: mockDatabaseId,
+        ownerUserId: mockSessionMetadata.userId,
+      });
+      typeormRepo.findOneBy.mockResolvedValueOnce(entity);
+
+      await expect(
+        repository.update(mockSessionMetadata, mockDatabaseId, entity.id, {
+          name: 'mine',
+        }),
+      ).resolves.toBeDefined();
     });
   });
 });

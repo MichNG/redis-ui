@@ -36,6 +36,10 @@ export interface IndexListRow {
   numTerms: number
   /** Number of fields/attributes in the index */
   numFields: number
+  /** Search engine that owns the index (native built-in or RQE) */
+  engine?: 'rqe' | 'native'
+  /** Index status: ready | building | stale | error */
+  status?: string
 }
 
 /**

@@ -8,8 +8,10 @@ import {
   getExecuteParams,
   isGroupResults,
   isSilentMode,
+  getUrl,
+  isStatusSuccessful,
 } from 'uiSrc/utils'
-import { CodeButtonParams } from 'uiSrc/constants'
+import { CodeButtonParams, ApiEndpoints } from 'uiSrc/constants'
 import {
   RunQueryMode,
   ResultsMode,
@@ -17,7 +19,9 @@ import {
   CommandExecutionType,
 } from 'uiSrc/slices/interfaces'
 import { PIPELINE_COUNT_DEFAULT } from 'uiSrc/constants/api'
+import { apiService } from 'uiSrc/services'
 import { CommandsHistoryService } from 'uiSrc/services/commands-history/commandsHistoryService'
+import type { NativeSearchResult } from '../../../components/native-search-results'
 import {
   createErrorResult,
   createGroupItem,
@@ -28,13 +32,40 @@ import {
   sortCommandsByDate,
 } from './useQuery.utils'
 
-export const useQuery = () => {
+export const parseNativeCommand = (
+  command: string,
+  fallbackIndex: string,
+): { index: string; query: string } => {
+  const trimmed = command.trim()
+  const match = trimmed.match(/^FT\.SEARCH\s+(\S+)(?:\s+([\s\S]+))?$/i)
+  if (match) {
+    const query = (match[2] ?? '')
+      .replace(/\s+LIMIT\s+\d+\s+\d+/gi, '')
+      .replace(/\s+DIALECT\s+\d+/gi, '')
+      .trim()
+    return { index: match[1], query: query || '*' }
+  }
+  if (/^FT\./i.test(trimmed) && !/^FT\.SEARCH/i.test(trimmed)) {
+    throw new Error(
+      'Only FT.SEARCH queries are supported by the built-in engine',
+    )
+  }
+  return { index: fallbackIndex, query: trimmed }
+}
+
+export const useQuery = (options?: { engine?: string; indexName?: string }) => {
   const { t } = useTranslation()
   const { instanceId } = useParams<{ instanceId: string }>()
+  const isNative = options?.engine === 'native'
+  const nativeIndexName = options?.indexName ?? ''
   const scrollDivRef = useRef<HTMLDivElement>(null)
 
   const [query, setQuery] = useState('')
   const [items, setItems] = useState<CommandExecutionUI[]>([])
+  const [nativeResult, setNativeResult] = useState<NativeSearchResult | null>(
+    null,
+  )
+  const [nativeError, setNativeError] = useState<string | null>(null)
   const [clearing, setClearing] = useState(false)
   const [processing, setProcessing] = useState(false)
   const [isLoaded, setIsLoaded] = useState(false)
@@ -47,6 +78,11 @@ export const useQuery = () => {
   const [resultsMode] = useState(ResultsMode.Default)
 
   useEffect(() => {
+    if (isNative) {
+      setIsLoaded(true)
+      return
+    }
+
     const loadHistory = async () => {
       try {
         const historyData =
@@ -60,7 +96,7 @@ export const useQuery = () => {
     }
 
     loadHistory()
-  }, [instanceId])
+  }, [instanceId, isNative])
 
   const handleApiSuccess = useCallback(
     (data: CommandExecutionUI[], commandId: string, isNewCommand: boolean) => {
@@ -178,6 +214,34 @@ export const useQuery = () => {
     [activeRunQueryMode, resultsMode, instanceId, handleApiSuccess],
   )
 
+  const runNativeQuery = useCallback(
+    async (commandInit: string) => {
+      const command = commandInit || query
+      const { index, query: nativeQuery } = parseNativeCommand(
+        command,
+        nativeIndexName,
+      )
+
+      if (!index) {
+        throw new Error('No search index selected')
+      }
+
+      const { data, status } = await apiService.post<NativeSearchResult>(
+        getUrl(instanceId, ApiEndpoints.SEARCH_QUERY),
+        { index, query: nativeQuery, limit: 100 },
+      )
+
+      if (!isStatusSuccessful(status)) {
+        throw new Error('Search request failed')
+      }
+
+      setNativeResult(data)
+      setNativeError(null)
+      setIsLoaded(true)
+    },
+    [instanceId, nativeIndexName, query],
+  )
+
   const onSubmit = useCallback(
     async (
       commandInit: string = query,
@@ -188,17 +252,37 @@ export const useQuery = () => {
 
       setProcessing(true)
 
+      if (isNative) {
+        setNativeError(null)
+        try {
+          await runNativeQuery(commandInit)
+        } catch (error) {
+          setNativeError(
+            error instanceof Error ? error.message : 'Search request failed',
+          )
+        } finally {
+          setProcessing(false)
+        }
+        return
+      }
+
       try {
         await executeCommandBatch(commandInit, commandId, executeParams)
       } catch (error) {
         handleApiError(error)
       }
     },
-    [query, executeCommandBatch, handleApiError],
+    [query, isNative, runNativeQuery, executeCommandBatch, handleApiError],
   )
 
   const handleQueryDelete = useCallback(
     async (commandId: string) => {
+      if (isNative) {
+        setItems((prevItems) =>
+          prevItems.filter((item) => item.id !== commandId),
+        )
+        return
+      }
       try {
         await commandsHistoryService.deleteCommandFromHistory(
           instanceId,
@@ -215,6 +299,10 @@ export const useQuery = () => {
   )
 
   const handleAllQueriesDelete = useCallback(async () => {
+    if (isNative) {
+      setItems([])
+      return
+    }
     try {
       setClearing(true)
       await commandsHistoryService.clearCommandsHistory(instanceId)
@@ -283,6 +371,8 @@ export const useQuery = () => {
     query,
     setQuery,
     items,
+    nativeResult,
+    nativeError,
     clearing,
     processing,
     isResultsLoaded: isLoaded,

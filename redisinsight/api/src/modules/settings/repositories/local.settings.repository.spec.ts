@@ -41,6 +41,22 @@ describe('LocalSettingsRepository', () => {
   });
 
   describe('getOrCreate', () => {
+    it('resolves the settings row owned by the session user', async () => {
+      await service.getOrCreate(mockSessionMetadata);
+
+      expect(repository.findOneBy).toHaveBeenCalledWith({
+        userId: mockSessionMetadata.userId,
+      });
+    });
+    it('creates a settings row for a brand-new user', async () => {
+      repository.findOneBy.mockResolvedValueOnce(null);
+
+      await service.getOrCreate(mockSessionMetadata);
+
+      expect(repository.create).toHaveBeenCalledWith({
+        userId: mockSessionMetadata.userId,
+      });
+    });
     it('should return settings model', async () => {
       const result = await service.getOrCreate();
 

@@ -202,7 +202,7 @@ describe('VectorSearchQueryPage', () => {
   })
 
   describe('redirect when index does not exist', () => {
-    it('should redirect to vector search list when navigating to a non-existent index', async () => {
+    it('should NOT redirect for a non-existent index (D-2: the page renders its own state)', async () => {
       setupRouterMocks('deleted-index')
       redisearchListSelectorMock.mockReturnValue({
         data: ['index-a', 'index-b'],
@@ -212,7 +212,10 @@ describe('VectorSearchQueryPage', () => {
 
       await renderComponent()
 
-      expect(mockPush).toHaveBeenCalledWith(`/${mockInstanceId}/vector-search`)
+      expect(mockPush).not.toHaveBeenCalledWith(
+        `/${mockInstanceId}/vector-search`,
+      )
+      expect(screen.getByTestId('vector-search-query-page')).toBeInTheDocument()
     })
 
     it('should not redirect when navigating to an existing index', async () => {
@@ -245,7 +248,7 @@ describe('VectorSearchQueryPage', () => {
       )
     })
 
-    it('should redirect when loading finishes with an empty index list', async () => {
+    it('should NOT redirect when loading finishes with an empty index list (D-2)', async () => {
       setupRouterMocks('my-index')
       redisearchListSelectorMock.mockReturnValue({
         data: [],
@@ -255,7 +258,9 @@ describe('VectorSearchQueryPage', () => {
 
       await renderComponent()
 
-      expect(mockPush).toHaveBeenCalledWith(`/${mockInstanceId}/vector-search`)
+      expect(mockPush).not.toHaveBeenCalledWith(
+        `/${mockInstanceId}/vector-search`,
+      )
     })
 
     it('should not redirect when the index list fetch fails', async () => {

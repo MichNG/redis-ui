@@ -20,6 +20,7 @@ export const WelcomeScreen = ({
   onUseMyDatabaseClick,
   useMyDatabaseText,
   useMyDatabaseDisabled,
+  showSampleData = true,
 }: WelcomeScreenProps) => {
   const { t } = useTranslation()
   const isUseMyDatabaseDisabled = !!useMyDatabaseDisabled
@@ -79,13 +80,15 @@ export const WelcomeScreen = ({
           <Spacer size="11.2rem" />
 
           <Row gap="l" data-testid="welcome-screen--actions">
-            <PrimaryButton
-              size="l"
-              onClick={onTrySampleDataClick}
-              data-testid="welcome-screen--try-sample-data-btn"
-            >
-              {t('vectorSearch.welcome.trySampleData')}
-            </PrimaryButton>
+            {showSampleData && (
+              <PrimaryButton
+                size="l"
+                onClick={onTrySampleDataClick}
+                data-testid="welcome-screen--try-sample-data-btn"
+              >
+                {t('vectorSearch.welcome.trySampleData')}
+              </PrimaryButton>
+            )}
 
             <RiTooltip
               content={isUseMyDatabaseDisabled ? useMyDatabaseTooltip : null}

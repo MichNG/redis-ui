@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react'
+import React, { useCallback, useMemo } from 'react'
 import { useTranslation } from 'uiSrc/i18n'
 import {
   FieldTypes,
@@ -10,8 +10,16 @@ import {
 } from 'uiSrc/components/base/forms/select/RiSelect'
 import { Text } from 'uiSrc/components/base/text'
 import { FieldTag } from 'uiSrc/pages/vector-search/components/field-tag/FieldTag'
+import { useSearchCapabilities } from 'uiSrc/pages/vector-search/hooks/useSearchCapabilities'
 
 import * as S from './FieldTypeSelect.styles'
+
+// Field types the built-in engine can index by value. Geo/vector need RQE.
+const NATIVE_FIELD_TYPES: FieldTypes[] = [
+  FieldTypes.TEXT,
+  FieldTypes.TAG,
+  FieldTypes.NUMERIC,
+]
 
 export interface FieldTypeSelectProps {
   value: FieldTypes
@@ -34,6 +42,18 @@ export const FieldTypeSelect = ({
   dataTestId = 'field-type-select',
 }: FieldTypeSelectProps) => {
   const { t } = useTranslation()
+  const { capabilities } = useSearchCapabilities()
+  const isNative = capabilities?.engine === 'native'
+
+  const options = useMemo(
+    () =>
+      isNative
+        ? fieldTypeSelectOptions.filter((option) =>
+            NATIVE_FIELD_TYPES.includes(option.value as FieldTypes),
+          )
+        : fieldTypeSelectOptions,
+    [isNative],
+  )
 
   const valueRender = useCallback(
     ({ option, isOptionValue }: SelectValueRenderParams) => {
@@ -64,7 +84,7 @@ export const FieldTypeSelect = ({
 
   return (
     <RiSelect
-      options={fieldTypeSelectOptions}
+      options={options}
       value={value}
       onChange={handleChange}
       valueRender={valueRender}

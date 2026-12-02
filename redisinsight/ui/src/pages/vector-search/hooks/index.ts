@@ -11,6 +11,19 @@ export type {
 export { useIndexListData } from './useIndexListData'
 export type { UseIndexListDataResult } from './useIndexListData'
 
+export { useQuickSearch } from './useQuickSearch'
+export type {
+  UseQuickSearchResult,
+  QuickSearchResult,
+  QuickSearchDocument,
+} from './useQuickSearch'
+
+export { useSearchCapabilities } from './useSearchCapabilities'
+export type { UseSearchCapabilitiesResult } from './useSearchCapabilities'
+
+export { useSearchIndexes } from './useSearchIndexes'
+export type { UseSearchIndexesResult } from './useSearchIndexes'
+
 export { useRedisInstanceCompatibility } from './useRedisInstanceCompatibility'
 export type { UseRedisInstanceCompatibilityReturn } from './useRedisInstanceCompatibility'
 

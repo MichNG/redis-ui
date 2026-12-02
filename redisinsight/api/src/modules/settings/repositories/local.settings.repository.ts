@@ -5,7 +5,16 @@ import { SettingsEntity } from 'src/modules/settings/entities/settings.entity';
 import { Settings } from 'src/modules/settings/models/settings';
 import { classToClass } from 'src/utils';
 import { SessionMetadata } from 'src/common/models';
+import { DEFAULT_USER_ID } from 'src/common/constants';
 
+/**
+ * Settings are stored **per user**.
+ *
+ * `sessionMetadata.userId` is the OIDC subject for authenticated deployments and
+ * `DEFAULT_USER_ID` ('1') in single-user mode. Keying the row by it is what makes
+ * preferences (theme, language, ...) independent between users and prevents one
+ * user's UI state from being inherited by the next.
+ */
 export class LocalSettingsRepository extends SettingsRepository {
   constructor(
     @InjectRepository(SettingsEntity)
@@ -14,15 +23,16 @@ export class LocalSettingsRepository extends SettingsRepository {
     super();
   }
 
-  async getOrCreate(): Promise<Settings> {
-    let entity = await this.repository.findOneBy({});
+  async getOrCreate(sessionMetadata?: SessionMetadata): Promise<Settings> {
+    const userId = sessionMetadata?.userId || DEFAULT_USER_ID;
+    let entity = await this.repository.findOneBy({ userId });
 
     if (!entity) {
       try {
-        entity = await this.repository.save(this.repository.create({ id: 1 }));
+        entity = await this.repository.save(this.repository.create({ userId }));
       } catch (e) {
         if (e.code?.startsWith?.('SQLITE_CONSTRAINT')) {
-          return this.getOrCreate();
+          return this.getOrCreate(sessionMetadata);
         }
 
         throw e;
@@ -32,11 +42,15 @@ export class LocalSettingsRepository extends SettingsRepository {
     return classToClass(Settings, entity);
   }
 
-  async update(_: SessionMetadata, settings: Settings): Promise<Settings> {
-    const entity = classToClass(SettingsEntity, settings);
+  async update(
+    sessionMetadata: SessionMetadata,
+    settings: Settings,
+  ): Promise<Settings> {
+    const userId = sessionMetadata?.userId || DEFAULT_USER_ID;
+    const entity = classToClass(SettingsEntity, { ...settings, userId });
 
     await this.repository.save(entity);
 
-    return this.getOrCreate();
+    return this.getOrCreate(sessionMetadata);
   }
 }

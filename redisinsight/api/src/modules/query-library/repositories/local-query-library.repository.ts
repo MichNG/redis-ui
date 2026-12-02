@@ -1,4 +1,9 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { filter, isNull, omitBy, isUndefined } from 'lodash';
@@ -41,6 +46,8 @@ export class LocalQueryLibraryRepository extends QueryLibraryRepository {
     const entity = plainToInstance(QueryLibraryEntity, {
       ...item,
       databaseId,
+      ownerUserId: item.ownerUserId ?? sessionMetadata.userId,
+      shared: item.shared ?? false,
     });
 
     const saved = await this.repository.save(
@@ -62,10 +69,18 @@ export class LocalQueryLibraryRepository extends QueryLibraryRepository {
   ): Promise<QueryLibraryItem[]> {
     this.logger.debug('Getting query library items', sessionMetadata);
 
-    const where: Record<string, any> = {
-      databaseId,
-      indexName: queryFilter.indexName,
-    };
+    const userId = sessionMetadata.userId;
+    // Visible if the caller owns it or it is explicitly shared. Legacy rows
+    // (created before per-user libraries) are backfilled by the migration as
+    // `shared = 1`, so they remain visible through the shared branch (GAP-30).
+    const where: any[] = [
+      {
+        databaseId,
+        indexName: queryFilter.indexName,
+        ownerUserId: userId,
+      },
+      { databaseId, indexName: queryFilter.indexName, shared: true },
+    ];
 
     const entities = await this.repository.find({
       where,
@@ -120,6 +135,17 @@ export class LocalQueryLibraryRepository extends QueryLibraryRepository {
       );
     }
 
+    if (
+      entity.ownerUserId &&
+      entity.ownerUserId !== sessionMetadata.userId &&
+      !entity.shared
+    ) {
+      // Hide another user's private item behind a 404 to avoid leaking existence.
+      throw new NotFoundException(
+        `Query library item with id ${id} was not found`,
+      );
+    }
+
     this.logger.debug(
       `Succeed to get query library item ${id}`,
       sessionMetadata,
@@ -148,6 +174,15 @@ export class LocalQueryLibraryRepository extends QueryLibraryRepository {
       );
       throw new NotFoundException(
         `Query library item with id ${id} was not found`,
+      );
+    }
+
+    if (
+      existing.ownerUserId &&
+      existing.ownerUserId !== sessionMetadata.userId
+    ) {
+      throw new ForbiddenException(
+        'You can only modify your own saved queries',
       );
     }
 
@@ -192,6 +227,15 @@ export class LocalQueryLibraryRepository extends QueryLibraryRepository {
       );
     }
 
+    if (
+      existing.ownerUserId &&
+      existing.ownerUserId !== sessionMetadata.userId
+    ) {
+      throw new ForbiddenException(
+        'You can only delete your own saved queries',
+      );
+    }
+
     await this.repository.delete({ id, databaseId });
 
     this.logger.debug('Query library item deleted', sessionMetadata);
@@ -224,6 +268,8 @@ export class LocalQueryLibraryRepository extends QueryLibraryRepository {
         const entity = plainToInstance(QueryLibraryEntity, {
           ...item,
           databaseId,
+          ownerUserId: item.ownerUserId ?? sessionMetadata.userId,
+          shared: item.shared ?? false,
         });
         return this.repository.save(
           await this.modelEncryptor.encryptEntity(entity),

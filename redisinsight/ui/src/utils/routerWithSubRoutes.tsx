@@ -39,11 +39,9 @@ const PrivateRoute = (route: IRoute) => {
         // any protected route renders. In single-user mode `authEnabled` is
         // false and the app behaves exactly as before.
         if (authEnabled && !user) {
-          return (
-            <AuthRedirect
-              returnTo={`${props.location.pathname}${props.location.search}`}
-            />
-          )
+          // Do not carry the current path across login: a different user must
+          // not be dropped on the previous user's tab.
+          return <AuthRedirect returnTo="/" />
         }
 
         if (redirect) {

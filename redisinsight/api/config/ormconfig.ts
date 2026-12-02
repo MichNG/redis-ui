@@ -27,6 +27,8 @@ import migrations from '../migration';
 import * as config from '../src/utils/config';
 import { TagEntity } from 'src/modules/tag/entities/tag.entity';
 import { QueryLibraryEntity } from 'src/modules/query-library/entities/query-library.entity';
+import { SearchIndexEntity } from 'src/modules/search/entities/search-index.entity';
+import { SearchDocumentEntity } from 'src/modules/search/entities/search-document.entity';
 
 const dbConfig = config.get('db');
 
@@ -61,6 +63,8 @@ const ormConfig = {
     DatabaseSettingsEntity,
     TagEntity,
     QueryLibraryEntity,
+    SearchIndexEntity,
+    SearchDocumentEntity,
   ],
   migrations,
 };

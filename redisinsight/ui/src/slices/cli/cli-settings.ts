@@ -4,6 +4,7 @@ import { AxiosError } from 'axios'
 import { apiService, sessionStorageService } from 'uiSrc/services'
 import { ApiEndpoints, BrowserStorageItem } from 'uiSrc/constants'
 import { getApiErrorMessage, getUrl, isStatusSuccessful } from 'uiSrc/utils'
+import { hasPermission, tagScopeValues } from 'uiSrc/utils/permissions'
 import { setCliDbIndex } from 'uiSrc/slices/cli/cli-output'
 import { CreateCliClientResponse, DeleteClientResponse } from 'apiClient'
 
@@ -270,7 +271,33 @@ export function deleteCliClientAction(
   onSuccessAction?: () => void,
   onFailAction?: () => void,
 ) {
-  return async (dispatch: AppDispatch) => {
+  return async (dispatch: AppDispatch, stateInit: () => RootState) => {
+    const state = stateInit()
+    const connectedInstance = state.connections.instances.connectedInstance
+    const canExecute = hasPermission(
+      state.auth.permissions,
+      state.auth.rbacEnabled,
+      'workbench',
+      'execute',
+      {
+        databaseId: connectedInstance?.id,
+        databaseName: connectedInstance?.name,
+        tags: tagScopeValues(connectedInstance?.tags),
+      },
+    )
+
+    // Closing a CLI client is a `workbench.execute` action. A read-only
+    // identity must never issue it -- otherwise a stale client uuid left in the
+    // shared sessionStorage (e.g. by the previous user) would surface a
+    // "workbench.execute is not granted" error on the next instance switch.
+    // Just forget the stale reference locally.
+    if (!canExecute) {
+      sessionStorageService.remove(BrowserStorageItem.cliClientUuid)
+      dispatch(deleteCliClientSuccess())
+      onSuccessAction?.()
+      return
+    }
+
     dispatch(processCliClient())
 
     try {

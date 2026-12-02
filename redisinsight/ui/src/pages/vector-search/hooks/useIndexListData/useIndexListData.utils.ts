@@ -64,4 +64,6 @@ export const transformIndexListRow = (
   numRecords: info.numRecords,
   numTerms: info.numTerms,
   numFields: info.attributes.length,
+  engine: 'rqe',
+  status: 'ready',
 })

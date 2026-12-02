@@ -12,6 +12,7 @@ export enum PermissionResource {
   Sentinel = 'sentinel',
   Certificate = 'certificate',
   Browser = 'browser',
+  Search = 'search',
   Workbench = 'workbench',
   PubSub = 'pubsub',
   Profiler = 'profiler',
@@ -42,6 +43,11 @@ export enum PermissionAction {
   Download = 'download',
   Deploy = 'deploy',
   Discover = 'discover',
+  Query = 'query',
+  Rebuild = 'rebuild',
+  Explain = 'explain',
+  Profile = 'profile',
+  SaveQuery = 'save_query',
 }
 
 export interface TabPermission {

@@ -144,9 +144,17 @@ enum ApiEndpoints {
   NOTIFICATIONS_READ = 'notifications/read',
 
   REDISEARCH = 'redisearch',
-  REDISEARCH_SEARCH = 'redisearch/search',
   REDISEARCH_INFO = 'redisearch/info',
   REDISEARCH_KEY_INDEXES = 'redisearch/key-indexes',
+
+  SEARCH_CAPABILITIES = 'search/capabilities',
+  SEARCH_INDEXES = 'search/indexes',
+  SEARCH_QUERY = 'search/query',
+  SEARCH_SCAN = 'search/scan',
+  SEARCH_EXPORT = 'search/export',
+  SEARCH_AGGREGATE = 'search/aggregate',
+  SEARCH_EXPLAIN = 'search/explain',
+  SEARCH_PROFILE = 'search/profile',
 
   QUERY_LIBRARY = 'query-library',
   QUERY_LIBRARY_SEED = 'query-library/seed',
@@ -230,12 +238,16 @@ export const CLOUD_AUTH_API_ENDPOINTS = [
  * Absolute path of the OIDC login endpoint the browser must be sent to.
  *
  * The redirect is a full page load (not an XHR) so the IdP cookies are applied,
- * exactly like the backend contract expects. `returnTo` defaults to the current
- * location so the IdP can send the user back to where they were.
+ * exactly like the backend contract expects.
+ *
+ * `returnTo` defaults to the application root, **not** the current location.
+ * Reusing the current URL would carry the previous user's tab across an identity
+ * switch (user A leaves `/instance/x/browser`, user B signs in and is sent right
+ * back there). Profiles must be independent, so a new session always starts at
+ * home. Callers that legitimately want a specific deep link (e.g. an external
+ * `returnUrl` hand-off) pass `returnTo` explicitly.
  */
-export const buildAuthLoginUrl = (
-  returnTo: string = `${window.location.pathname}${window.location.search}`,
-): string => {
+export const buildAuthLoginUrl = (returnTo: string = '/'): string => {
   const prefix = window.__RI_PROXY_PATH__
     ? `${window.__RI_PROXY_PATH__}/${riConfig.api.prefix}`
     : riConfig.api.prefix

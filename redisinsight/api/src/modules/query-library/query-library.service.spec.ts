@@ -258,6 +258,7 @@ describe('QueryLibraryService', () => {
         seedItems.map((item) => ({
           ...item,
           type: QueryLibraryType.Sample,
+          shared: true,
         })),
       );
     });

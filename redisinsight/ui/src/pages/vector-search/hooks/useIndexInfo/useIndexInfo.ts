@@ -6,13 +6,32 @@ import { ApiEndpoints } from 'uiSrc/constants'
 import { getUrl, isStatusSuccessful } from 'uiSrc/utils'
 import { connectedInstanceSelector } from 'uiSrc/slices/instances/instances'
 import { IndexInfoDto } from 'apiClient'
+import { SearchIndexDetails } from 'uiSrc/slices/search/searchIndexes'
+import { FieldTypes } from 'uiSrc/pages/browser/components/create-redisearch-index/constants'
 
+import { useSearchCapabilities } from '../useSearchCapabilities'
 import {
   IndexInfo,
   UseIndexInfoOptions,
   UseIndexInfoResult,
 } from './useIndexInfo.types'
 import { transformIndexInfo } from './useIndexInfo.utils'
+
+const transformNativeIndexInfo = (data: SearchIndexDetails): IndexInfo => ({
+  indexDefinition: {
+    keyType: (data.keyType || 'any').toUpperCase(),
+    prefixes: data.prefixes ?? [],
+  },
+  attributes: (data.schema ?? []).map((field) => ({
+    identifier: field.name,
+    attribute: field.name,
+    type: field.type as FieldTypes,
+  })),
+  numDocs: data.docs ?? 0,
+  maxDocId: 0,
+  numRecords: data.records ?? 0,
+  numTerms: data.terms ?? 0,
+})
 
 /**
  * Hook for fetching index information.
@@ -30,6 +49,8 @@ export const useIndexInfo = ({
   // Only selector needed - get instance ID for API URL
   const connectedInstance = useAppSelector(connectedInstanceSelector)
   const instanceId = connectedInstance?.id
+  const { capabilities } = useSearchCapabilities()
+  const engine = capabilities?.engine
 
   // Track the current fetch request to ignore stale responses
   const fetchIdRef = useRef(0)
@@ -46,6 +67,25 @@ export const useIndexInfo = ({
     setError(null)
 
     try {
+      if (engine === 'native') {
+        const { data, status } = await apiService.get<SearchIndexDetails>(
+          getUrl(
+            instanceId,
+            ApiEndpoints.SEARCH_INDEXES,
+            encodeURIComponent(indexName),
+          ),
+        )
+
+        if (currentFetchId !== fetchIdRef.current) {
+          return
+        }
+
+        if (isStatusSuccessful(status)) {
+          setIndexInfo(transformNativeIndexInfo(data))
+        }
+        return
+      }
+
       const { data, status } = await apiService.post<IndexInfoDto>(
         getUrl(instanceId, ApiEndpoints.REDISEARCH_INFO),
         { index: indexName },
@@ -71,7 +111,7 @@ export const useIndexInfo = ({
         setLoading(false)
       }
     }
-  }, [instanceId, indexName])
+  }, [instanceId, indexName, engine])
 
   useEffect(() => {
     fetchIndexInfo()

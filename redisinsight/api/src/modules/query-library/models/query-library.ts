@@ -69,6 +69,23 @@ export class QueryLibraryItem {
   @Expose()
   query: string;
 
+  @ApiPropertyOptional({
+    description: 'Owner identity id (private, set by the server)',
+    type: String,
+  })
+  @IsOptional()
+  @IsString()
+  @Expose()
+  ownerUserId?: string;
+
+  @ApiPropertyOptional({
+    description: 'Whether the item is shared with every user of the database',
+    type: Boolean,
+  })
+  @IsOptional()
+  @Expose()
+  shared?: boolean;
+
   @ApiProperty({
     description: 'Date of creation',
     type: Date,

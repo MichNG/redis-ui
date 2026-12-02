@@ -25,8 +25,10 @@ const mockIsRedisearchAvailable = isRedisearchAvailable as jest.Mock
 const mockGetRedisearchVersion = getRedisearchVersion as jest.Mock
 const mockIsRedisVersionSupported = isRedisVersionSupported as jest.Mock
 
+const handleCreateIndexPanel = jest.fn()
+
 const mockedProps: Props = {
-  handleCreateIndexPanel: jest.fn,
+  handleCreateIndexPanel,
 }
 
 describe('BrowserSearchPanel', () => {
@@ -74,6 +76,17 @@ describe('BrowserSearchPanel', () => {
       event: TelemetryEvent.SEARCH_MODE_CHANGE_FAILED,
       eventData: expect.objectContaining({ reason: 'module_not_loaded' }),
     })
+  })
+
+  it('should open the Search workspace when RediSearch is missing', () => {
+    mockIsRedisearchAvailable.mockReturnValue(false)
+
+    render(<BrowserSearchPanel {...mockedProps} />)
+    fireEvent.click(screen.getByTestId('search-mode-redisearch-btn'))
+
+    // The "search by values" control is a link to the Search page, which works
+    // on the built-in engine without the RediSearch module.
+    expect(handleCreateIndexPanel).toHaveBeenCalledWith(true)
   })
 
   it('should send telemetry with reason version_not_supported when RediSearch < 2.0', () => {

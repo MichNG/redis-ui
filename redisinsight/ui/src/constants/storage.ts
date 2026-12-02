@@ -50,6 +50,8 @@ enum BrowserStorageItem {
   prodModeCtaActioned = 'prodModeCtaActioned',
   whatsNewLastVersionSeen = 'whatsNewLastVersionSeen',
   valueDecoderRules = 'valueDecoderRules_',
+  /** Last OIDC/single-user identity seen in this browser (profile isolation). */
+  lastAuthUserId = 'lastAuthUserId',
 }
 
 export default BrowserStorageItem

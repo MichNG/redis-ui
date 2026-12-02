@@ -14,6 +14,8 @@ export const queryLibraryItemFactory = Factory.define<QueryLibraryItem>(() => ({
   name: faker.lorem.words(3),
   description: faker.lorem.sentence(),
   query: `FT.SEARCH idx:${faker.word.noun()} "*"`,
+  ownerUserId: undefined,
+  shared: false,
   createdAt: faker.date.recent(),
   updatedAt: faker.date.recent(),
 }));
@@ -23,6 +25,7 @@ export const queryLibraryEntityFactory = Factory.define<QueryLibraryEntity>(
     ...queryLibraryItemFactory.build(),
     database: undefined,
     encryption: null,
+    shared: false,
   }),
 );
 

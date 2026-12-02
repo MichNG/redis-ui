@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { useAppDispatch, useAppSelector } from 'uiSrc/slices/hooks'
 import { useHistory } from 'react-router-dom'
 import cx from 'classnames'
@@ -15,7 +15,6 @@ import { useDatabaseEnvironment } from 'uiSrc/components/hooks/useDatabaseEnviro
 import { useInstancePermissions } from 'uiSrc/components/hooks/useInstancePermissions'
 import { addMessageNotification } from 'uiSrc/slices/app/notifications'
 import { EnvironmentBadge } from 'uiSrc/components/environment-badge'
-import { selectOnFocus } from 'uiSrc/utils'
 import { sendEventTelemetry, TelemetryEvent } from 'uiSrc/telemetry'
 import { BuildType } from 'uiSrc/constants/env'
 import { ConnectionType } from 'uiSrc/slices/interfaces'
@@ -37,7 +36,6 @@ import {
   FeatureFlagComponent,
   RiTooltip,
 } from 'uiSrc/components'
-import InlineItemEditor from 'uiSrc/components/inline-item-editor'
 import { RedisToolsTrigger, InsightsTrigger } from 'uiSrc/components/triggers'
 import ShortInstanceInfo from 'uiSrc/components/instance-header/components/ShortInstanceInfo'
 
@@ -49,10 +47,11 @@ import { appReturnUrlSelector } from 'uiSrc/slices/app/url-handling'
 import UserProfile from 'uiSrc/components/instance-header/components/user-profile/UserProfile'
 import { useTranslation } from 'uiSrc/i18n'
 import { FlexItem, Row } from 'uiSrc/components/base/layout/flex'
-import { EmptyButton } from 'uiSrc/components/base/forms/buttons'
-import { EditIcon } from 'uiSrc/components/base/icons'
+import {
+  defaultValueRender,
+  RiSelect,
+} from 'uiSrc/components/base/forms/select/RiSelect'
 import { Text } from 'uiSrc/components/base/text'
-import { NumericInput } from 'uiSrc/components/base/inputs'
 import { RiIcon } from 'uiSrc/components/base/icons/RiIcon'
 import { Link } from 'uiSrc/components/base/link/Link'
 import InstancesNavigationPopover from './components/instances-navigation-popover'
@@ -86,7 +85,9 @@ const InstanceHeader = ({ onChangeDbIndex }: Props) => {
   const { version } = useAppSelector(connectedInstanceOverviewSelector)
   const { server } = useAppSelector(appInfoSelector)
   const { disabled: isDbIndexDisabled } = useAppSelector(appContextDbIndex)
-  const { databases = 0 } = useAppSelector(connectedInstanceInfoSelector)
+  const { databases = 0, dbIndexes: serverDbIndexes } = useAppSelector(
+    connectedInstanceInfoSelector,
+  )
   const returnUrl = useAppSelector(appReturnUrlSelector)
   const {
     [FeatureFlags.redisTools]: redisToolsFeature,
@@ -97,11 +98,15 @@ const InstanceHeader = ({ onChangeDbIndex }: Props) => {
   const isProductionEnv = environment === Environment.Production
 
   const history = useHistory()
-  const [dbIndex, setDbIndex] = useState<string>(String(db || 0))
-  const [isDbIndexEditing, setIsDbIndexEditing] = useState<boolean>(false)
 
   const dispatch = useAppDispatch()
   const { canOnInstance, allowedIndexes } = useInstancePermissions()
+
+  // Controlled open state for the DB-index dropdown so the helper tooltip can
+  // be suppressed while the list is open (the tooltip would otherwise paint on
+  // top of the menu) and so it can be closed when the cluster switcher opens.
+  const [isDbIndexOpen, setIsDbIndexOpen] = useState(false)
+  const [closeNavSignal, setCloseNavSignal] = useState(0)
 
   // Switching the browsed logical DB is a **read/navigation** action, not an
   // instance edit. It used to be gated on `database.edit`, which locked
@@ -119,6 +124,37 @@ const InstanceHeader = ({ onChangeDbIndex }: Props) => {
   const isIndexAllowed = (index: number) =>
     permittedIndexes === undefined || permittedIndexes.includes(index)
 
+  // The server is the source of truth for *which* indexes exist. It sends an
+  // explicit `dbIndexes` list derived from the live `databases` config (and
+  // fixed to `[0]` for cluster mode). Older servers that do not send it fall
+  // back to `0..databases-1`.
+  const availableIndexes = useMemo(() => {
+    const all =
+      serverDbIndexes && serverDbIndexes.length
+        ? [...serverDbIndexes].sort((a, b) => a - b)
+        : Array.from({ length: Math.max(databases, 1) }, (_, index) => index)
+
+    if (!permittedIndexes) {
+      return all
+    }
+    const allowed = new Set(permittedIndexes)
+    return all.filter((index) => allowed.has(index))
+  }, [serverDbIndexes, databases, permittedIndexes])
+
+  const dbIndexOptions = useMemo(
+    () =>
+      availableIndexes.map((index) => ({
+        value: String(index),
+        label: `db${index}`,
+        inputDisplay: `db${index}`,
+        dropdownDisplay: `db${index}`,
+        'data-test-subj': `db-index-option-${index}`,
+      })),
+    [availableIndexes],
+  )
+
+  const hasMultipleIndexes = (serverDbIndexes?.length ?? databases) > 1
+
   const dbIndexTooltip = !canChangeDbIndex
     ? t('permissions.disabled.tooltip')
     : permittedIndexes
@@ -126,10 +162,6 @@ const InstanceHeader = ({ onChangeDbIndex }: Props) => {
           indexes: permittedIndexes.join(', '),
         })
       : t('instanceHeader.databaseIndex')
-
-  useEffect(() => {
-    setDbIndex(String(db || 0))
-  }, [db])
 
   const isRedisStack = server?.buildType === BuildType.RedisStack
 
@@ -141,15 +173,14 @@ const InstanceHeader = ({ onChangeDbIndex }: Props) => {
     document.location = `${returnUrlBase}${returnUrl}`
   }
 
-  const handleChangeDbIndex = () => {
-    setIsDbIndexEditing(false)
+  const handleChangeDbIndex = (value: string) => {
+    const nextIndex = Number(value)
 
-    if (db === +dbIndex) return
+    if (Number.isNaN(nextIndex) || db === nextIndex) return
 
-    // Refuse an index the server would reject, with a visible reason instead of
-    // a silent 403 later.
-    if (!isIndexAllowed(+dbIndex)) {
-      setDbIndex(String(db || 0))
+    // The options are already filtered, but keep the guard: a stale value must
+    // never be sent if it falls outside the caller's allow-list.
+    if (!isIndexAllowed(nextIndex)) {
       dispatch(
         addMessageNotification({
           title: t('instanceHeader.databaseIndex'),
@@ -164,10 +195,10 @@ const InstanceHeader = ({ onChangeDbIndex }: Props) => {
     dispatch(
       checkDatabaseIndexAction(
         id,
-        +dbIndex,
+        nextIndex,
         () => {
           dispatch(clearBrowserKeyListData())
-          onChangeDbIndex?.(+dbIndex)
+          onChangeDbIndex?.(nextIndex)
           dispatch(resetKeyInfo())
           dispatch(setBrowserSelectedKey(null))
 
@@ -176,11 +207,11 @@ const InstanceHeader = ({ onChangeDbIndex }: Props) => {
             eventData: {
               databaseId: id,
               prevIndex: db,
-              nextIndex: +dbIndex,
+              nextIndex,
             },
           })
         },
-        () => setDbIndex(String(db)),
+        () => {},
       ),
     )
   }
@@ -270,13 +301,23 @@ const InstanceHeader = ({ onChangeDbIndex }: Props) => {
                     {isRedisStack || !envDependentFeature?.flag ? (
                       <b className={styles.dbName}>{name}</b>
                     ) : (
-                      <InstancesNavigationPopover name={name} />
+                      <InstancesNavigationPopover
+                        name={name}
+                        closeSignal={closeNavSignal}
+                        onOpenChange={(open) => {
+                          // The cluster switcher and the DB-index dropdown must
+                          // never be open at the same time (they overlap).
+                          if (open) {
+                            setIsDbIndexOpen(false)
+                          }
+                        }}
+                      />
                     )}
                   </FlexItem>
                   <EnvironmentBadgeSlot data-testid="instance-header-environment">
                     <EnvironmentBadge environment={environment} />
                   </EnvironmentBadgeSlot>
-                  {databases > 1 && (
+                  {hasMultipleIndexes && (
                     <FlexItem style={{ paddingLeft: 12 }}>
                       <div
                         style={{
@@ -284,56 +325,38 @@ const InstanceHeader = ({ onChangeDbIndex }: Props) => {
                           alignItems: 'center',
                         }}
                       >
-                        {isDbIndexEditing ? (
-                          <div style={{ marginRight: 48 }}>
-                            <InlineItemEditor
-                              controlsPosition="right"
-                              onApply={handleChangeDbIndex}
-                              onDecline={() => setIsDbIndexEditing(false)}
-                              viewChildrenMode={false}
-                              controlsClassName={styles.controls}
-                            >
-                              <NumericInput
-                                autoSize
-                                autoValidate
-                                min={0}
-                                onFocus={selectOnFocus}
-                                onChange={(value) =>
-                                  setDbIndex(value ? value.toString() : '')
+                        <RiTooltip
+                          position="bottom"
+                          content={dbIndexTooltip}
+                          disabled={isDbIndexOpen}
+                        >
+                          <div style={{ minWidth: 92 }}>
+                            <RiSelect
+                              valueRender={defaultValueRender}
+                              value={String(db || 0)}
+                              options={dbIndexOptions}
+                              maxVisibleItems={8}
+                              contentWidth="120px"
+                              searchable={availableIndexes.length > 12}
+                              open={isDbIndexOpen}
+                              onOpenChange={(open) => {
+                                setIsDbIndexOpen(open)
+                                if (open) {
+                                  setCloseNavSignal((signal) => signal + 1)
                                 }
-                                value={Number(dbIndex)}
-                                placeholder={t('instanceHeader.databaseIndex')}
-                                className={styles.dbIndexInput}
-                                data-testid="change-index-input"
-                              />
-                            </InlineItemEditor>
-                          </div>
-                        ) : (
-                          <RiTooltip position="bottom" content={dbIndexTooltip}>
-                            <EmptyButton
-                              icon={EditIcon}
-                              iconSide="right"
-                              onClick={() => setIsDbIndexEditing(true)}
-                              className={styles.buttonDbIndex}
+                              }}
+                              onChange={handleChangeDbIndex}
                               disabled={
                                 isDbIndexDisabled ||
                                 instanceLoading ||
                                 !canChangeDbIndex ||
-                                !hasPermittedIndex
+                                !hasPermittedIndex ||
+                                availableIndexes.length === 0
                               }
-                              data-testid="change-index-btn"
-                            >
-                              <span
-                                style={{
-                                  fontSize: 14,
-                                  marginBottom: '-2px',
-                                }}
-                              >
-                                db{db || 0}
-                              </span>
-                            </EmptyButton>
-                          </RiTooltip>
-                        )}
+                              data-testid="change-index-select"
+                            />
+                          </div>
+                        </RiTooltip>
                       </div>
                     </FlexItem>
                   )}

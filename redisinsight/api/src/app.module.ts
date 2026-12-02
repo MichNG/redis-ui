@@ -45,6 +45,7 @@ import {
 import { DatabaseSettingsModule } from './modules/database-settings/database-settings.module';
 import { CredentialsModule } from './modules/database/credentials/credentials.module';
 import { QueryLibraryModule } from './modules/query-library/query-library.module';
+import { SearchModule } from './modules/search/search.module';
 import { RbacModule } from 'src/modules/rbac/rbac.module';
 import { OidcModule } from 'src/modules/auth/oidc/oidc.module';
 import { OidcAuthMiddleware } from 'src/modules/auth/oidc/oidc-auth.middleware';
@@ -96,6 +97,7 @@ const AUTH_CONFIG = config.get('auth') as Config['auth'];
     DatabaseSettingsModule.register(),
     CredentialsModule.register(),
     QueryLibraryModule.register(),
+    SearchModule,
   ],
   controllers: [],
   providers: [

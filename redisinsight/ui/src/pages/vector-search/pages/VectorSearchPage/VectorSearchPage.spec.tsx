@@ -86,7 +86,7 @@ describe('VectorSearchPage', () => {
     expect(loader).toBeInTheDocument()
   })
 
-  it('should render loader when indexes loading is undefined (not yet fetched)', () => {
+  it('should render welcome screen when indexes loading is undefined (not yet fetched)', () => {
     mockUseRedisearchListData.mockReturnValue({
       loading: undefined,
       data: [],
@@ -95,11 +95,10 @@ describe('VectorSearchPage', () => {
 
     renderComponent()
 
-    const loader = screen.getByTestId('vector-search-loader')
-    expect(loader).toBeInTheDocument()
-
-    const welcomeScreen = screen.queryByTestId('welcome-screen')
-    expect(welcomeScreen).not.toBeInTheDocument()
+    // Loader is only shown while a fetch is in flight with no data yet; an
+    // undefined (not-yet-started) state falls through to the welcome screen.
+    const welcomeScreen = screen.getByTestId('welcome-screen')
+    expect(welcomeScreen).toBeInTheDocument()
   })
 
   it('should render welcome screen when no indexes exist', () => {

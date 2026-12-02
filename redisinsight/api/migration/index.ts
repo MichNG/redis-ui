@@ -62,6 +62,11 @@ import { DropDatabaseIsProduction1779000000001 } from './1779000000001-drop-data
 import { DatabaseConnectionFamily1784000000000 } from './1784000000000-database-connection-family';
 import { PipelineDraft1784100000000 } from './1784100000000-pipeline-draft';
 import { AzureVerifyServerCert1785100000000 } from './1785100000000-azure-verify-server-cert';
+import { SearchIndex1785200000000 } from './1785200000000-search-index';
+import { SettingsPerUser1790000000000 } from './1790000000000-settings-per-user';
+import { QueryLibraryOwner1790100000000 } from './1790100000000-query-library-owner';
+import { SearchTokens1790200000000 } from './1790200000000-search-tokens';
+import { SearchIndexVersion1790300000000 } from './1790300000000-search-index-version';
 
 export default [
   initialMigration1614164490968,
@@ -128,4 +133,9 @@ export default [
   DatabaseConnectionFamily1784000000000,
   PipelineDraft1784100000000,
   AzureVerifyServerCert1785100000000,
+  SearchIndex1785200000000,
+  SettingsPerUser1790000000000,
+  QueryLibraryOwner1790100000000,
+  SearchTokens1790200000000,
+  SearchIndexVersion1790300000000,
 ];

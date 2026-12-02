@@ -21,7 +21,10 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common';
 import { FeatureService } from 'src/modules/feature/feature.service';
-import { DatabaseInfoProvider } from 'src/modules/database/providers/database-info.provider';
+import {
+  buildDbIndexes,
+  DatabaseInfoProvider,
+} from 'src/modules/database/providers/database-info.provider';
 import { convertRedisInfoReplyToObject } from 'src/utils';
 
 const mockRedisServerInfoDto = {
@@ -44,6 +47,7 @@ const mockRedisStatsDto = {
 const mockRedisGeneralInfo: RedisDatabaseInfoResponse = {
   version: mockRedisServerInfoDto.redis_version,
   databases: 16,
+  dbIndexes: Array.from({ length: 16 }, (_, index) => index),
   role: 'master',
   server: mockRedisServerInfoDto,
   stats: mockRedisStatsDto,
@@ -87,6 +91,23 @@ describe('DatabaseInfoProvider', () => {
 
     service = await module.get(DatabaseInfoProvider);
     featureService = await module.get(FeatureService);
+  });
+
+  describe('buildDbIndexes', () => {
+    it('builds 0..N-1 from the server-provided databases count', () => {
+      expect(buildDbIndexes(16)).toEqual(
+        Array.from({ length: 16 }, (_, index) => index),
+      );
+      // A re-configured (widened) server parameter widens the list.
+      expect(buildDbIndexes(4)).toEqual([0, 1, 2, 3]);
+    });
+
+    it('degrades to [0] for an absent or invalid value', () => {
+      expect(buildDbIndexes(undefined)).toEqual([0]);
+      expect(buildDbIndexes(0)).toEqual([0]);
+      expect(buildDbIndexes(-3)).toEqual([0]);
+      expect(buildDbIndexes(2.5 as number)).toEqual([0]);
+    });
   });
 
   describe('getDatabasesCount', () => {
@@ -522,6 +543,8 @@ describe('DatabaseInfoProvider', () => {
         version: mockRedisGeneralInfo.version,
         totalKeys: mockRedisGeneralInfo.totalKeys * 2,
         usedMemory: mockRedisGeneralInfo.usedMemory * 2,
+        // Cluster only exposes db 0 regardless of the node `databases` value.
+        dbIndexes: [0],
         nodes: [mockRedisGeneralInfo, mockRedisGeneralInfo],
       });
     });

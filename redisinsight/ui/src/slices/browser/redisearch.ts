@@ -378,13 +378,14 @@ export function fetchRedisearchKeysAction(
         await apiService.post<GetKeysWithDetailsResponse>(
           getUrl(
             state.connections.instances.connectedInstance?.id,
-            ApiEndpoints.REDISEARCH_SEARCH,
+            ApiEndpoints.SEARCH_QUERY,
           ),
           {
             offset: +cursor,
             limit: count,
             query: query || DEFAULT_SEARCH_MATCH,
             index,
+            format: 'keys',
           },
           {
             params: { encoding },
@@ -454,13 +455,14 @@ export function fetchMoreRedisearchKeysAction(
         await apiService.post<GetKeysWithDetailsResponse>(
           getUrl(
             state.connections.instances.connectedInstance?.id,
-            ApiEndpoints.REDISEARCH_SEARCH,
+            ApiEndpoints.SEARCH_QUERY,
           ),
           {
             offset: +cursor,
             limit: count,
             query: query || DEFAULT_SEARCH_MATCH,
             index,
+            format: 'keys',
           },
           {
             params: { encoding },

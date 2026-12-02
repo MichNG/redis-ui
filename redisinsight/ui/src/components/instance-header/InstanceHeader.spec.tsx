@@ -12,7 +12,9 @@ import {
   mockStore,
   render,
   screen,
+  userEvent,
   waitFor,
+  waitForRedisUiSelectVisible,
 } from 'uiSrc/utils/test-utils'
 import {
   checkDatabaseIndex,
@@ -77,66 +79,61 @@ describe('InstanceHeader', () => {
     expect(render(<InstanceHeader {...instance(mockedProps)} />)).toBeTruthy()
   })
 
-  it('should render change index button with databases = 1', () => {
+  it('should render no index dropdown with a single database', () => {
     mockedConnectedInstanceInfoSelector.mockReturnValueOnce({
       databases: 1,
     })
 
     render(<InstanceHeader {...instance(mockedProps)} />)
 
-    expect(screen.queryByTestId('change-index-btn')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('change-index-select')).not.toBeInTheDocument()
   })
 
-  it('should render change index button', () => {
+  it('should render change index dropdown', () => {
     render(<InstanceHeader {...instance(mockedProps)} />)
 
-    expect(screen.getByTestId('change-index-btn')).toBeInTheDocument()
+    expect(screen.getByTestId('change-index-select')).toBeInTheDocument()
   })
 
-  it('should render change index input after click on the button', () => {
+  it('should offer the indexes reported by the server and change the db index', async () => {
     render(<InstanceHeader {...instance(mockedProps)} />)
 
-    fireEvent.click(screen.getByTestId('change-index-btn'))
+    await userEvent.click(screen.getByTestId('change-index-select'))
+    await waitForRedisUiSelectVisible()
 
-    expect(screen.getByTestId('change-index-input')).toBeInTheDocument()
-  })
-
-  it('should call proper actions after changing database index', () => {
-    render(<InstanceHeader {...instance(mockedProps)} />)
-
-    fireEvent.click(screen.getByTestId('change-index-btn'))
-
-    fireEvent.change(screen.getByTestId('change-index-input'), {
-      target: { value: 3 },
+    // The list is the server-provided range (databases = 16), not a hard-coded
+    // set: index 3 must be selectable.
+    await waitFor(() => {
+      expect(screen.getByText('db3')).toBeInTheDocument()
     })
 
-    expect(screen.getByTestId('change-index-input')).toHaveValue('3')
-    fireEvent.click(screen.getByTestId('apply-btn'))
+    await act(async () => {
+      await userEvent.click(screen.getByText('db3'))
+    })
 
-    // check if store actions contain proper action: {type: "instances/checkDatabaseIndex"}
     expect(store.getActions()).toContainEqual(
       expect.objectContaining(checkDatabaseIndex()),
     )
   })
 
-  it('should be disabled db index button with loading state', () => {
+  it('should be disabled db index dropdown with loading state', () => {
     mockedConnectedInstanceSelector.mockReturnValueOnce({
       loading: true,
     })
 
     render(<InstanceHeader {...instance(mockedProps)} />)
 
-    expect(screen.getByTestId('change-index-btn')).toBeDisabled()
+    expect(screen.getByTestId('change-index-select')).toBeDisabled()
   })
 
-  it('should be disabled db index button with disabled state', () => {
+  it('should be disabled db index dropdown with disabled state', () => {
     mockedAppContextDbIndex.mockReturnValueOnce({
       disabled: true,
     })
 
     render(<InstanceHeader {...instance(mockedProps)} />)
 
-    expect(screen.getByTestId('change-index-btn')).toBeDisabled()
+    expect(screen.getByTestId('change-index-select')).toBeDisabled()
   })
 
   it('should call history push with proper path', () => {

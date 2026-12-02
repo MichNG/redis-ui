@@ -16,3 +16,8 @@ export const NoResultsWrapper = styled(Col)`
   height: 100%;
   width: 100%;
 `
+
+export const ExportRow = styled(Row)`
+  justify-content: flex-end;
+  padding: 4px 8px 0;
+`

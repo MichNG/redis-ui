@@ -122,6 +122,9 @@ export class QueryLibraryService {
       .map((item) => ({
         ...item,
         type: QueryLibraryType.Sample,
+        // Sample queries ship with the product and are useful to every user,
+        // so they are shared rather than owned privately by the seeder.
+        shared: true,
       }));
 
     if (!newItems.length) {

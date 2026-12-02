@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useAppSelector } from 'uiSrc/slices/hooks'
 import { useHistory, useParams } from 'react-router-dom'
 import { instancesSelector as rdiInstancesSelector } from 'uiSrc/slices/rdi/instances'
@@ -22,6 +22,13 @@ import styles from './styles.module.scss'
 
 export interface Props {
   name: string
+  /** Notified whenever the popover opens or closes. */
+  onOpenChange?: (open: boolean) => void
+  /**
+   * Incrementing this value closes the popover. Used by the instance header to
+   * make the cluster switcher and the DB-index dropdown mutually exclusive.
+   */
+  closeSignal?: number
 }
 
 export enum InstancesTabs {
@@ -29,7 +36,11 @@ export enum InstancesTabs {
   RDI = 'Redis Data Integration',
 }
 
-const InstancesNavigationPopover = ({ name }: Props) => {
+const InstancesNavigationPopover = ({
+  name,
+  onOpenChange,
+  closeSignal,
+}: Props) => {
   const [isPopoverOpen, setIsPopoverOpen] = useState(false)
   const [searchFilter, setSearchFilter] = useState('')
   const [filteredDbInstances, setFilteredDbInstances] = useState<Instance[]>([])
@@ -48,6 +59,16 @@ const InstancesNavigationPopover = ({ name }: Props) => {
   const { data: rdiInstances } = useAppSelector(rdiInstancesSelector)
   const { data: dbInstances } = useAppSelector(dbInstancesSelector)
   const history = useHistory()
+
+  // Close when the parent asks (e.g. the DB-index dropdown was opened).
+  const closeSignalRef = useRef(closeSignal)
+  useEffect(() => {
+    if (closeSignal === closeSignalRef.current) {
+      return
+    }
+    closeSignalRef.current = closeSignal
+    setIsPopoverOpen(false)
+  }, [closeSignal])
 
   useEffect(() => {
     const dbSort =
@@ -80,7 +101,9 @@ const InstancesNavigationPopover = ({ name }: Props) => {
         },
       })
     }
-    setIsPopoverOpen((isPopoverOpen) => !isPopoverOpen)
+    const nextOpen = !isPopoverOpen
+    setIsPopoverOpen(nextOpen)
+    onOpenChange?.(nextOpen)
   }
 
   const btnLabel =

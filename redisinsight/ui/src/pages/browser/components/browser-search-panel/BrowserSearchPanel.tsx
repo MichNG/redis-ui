@@ -11,7 +11,6 @@ import {
 } from 'uiSrc/components/base/icons'
 import {
   FeatureNotAvailable,
-  ModuleNotLoaded,
   OnboardingTour,
   RiTooltip,
 } from 'uiSrc/components'
@@ -29,7 +28,6 @@ import { resetBrowserTree } from 'uiSrc/slices/app/context'
 import { localStorageService } from 'uiSrc/services'
 import { BrowserStorageItem } from 'uiSrc/constants'
 import { connectedInstanceSelector } from 'uiSrc/slices/instances/instances'
-import { RedisDefaultModules } from 'uiSrc/slices/interfaces'
 import { Modal } from 'uiSrc/components/base/display'
 import { Row } from 'uiSrc/components/base/layout/flex'
 import { ButtonGroup } from 'uiSrc/components/base/forms/button-group/ButtonGroup'
@@ -71,7 +69,6 @@ const BrowserSearchPanel = (props: Props) => {
   const { viewType, searchMode } = useAppSelector(keysSelector)
   const { id: instanceId, modules } = useAppSelector(connectedInstanceSelector)
 
-  const [isPopoverOpen, setIsPopoverOpen] = useState(false)
   const [isVersionModalOpen, setIsVersionModalOpen] = useState(false)
 
   const dispatch = useAppDispatch()
@@ -107,7 +104,6 @@ const BrowserSearchPanel = (props: Props) => {
       tooltipText: t('browser.search.mode.redisearch.tooltip'),
       ariaLabel: t('browser.search.mode.redisearch.aria'),
       dataTestId: 'search-mode-redisearch-btn',
-      disabled: !hasRedisearch || !hasMinimumRedisearchVersion,
       isActiveView() {
         return searchMode === this.type
       },
@@ -116,7 +112,9 @@ const BrowserSearchPanel = (props: Props) => {
       },
       onClick() {
         if (!hasRedisearch) {
-          showPopover()
+          // The dedicated Search workspace ships with a built-in engine that
+          // does not need the RediSearch module, so the "search by values"
+          // control now opens it instead of dead-ending on a module notice.
           sendEventTelemetry({
             event: TelemetryEvent.SEARCH_MODE_CHANGE_FAILED,
             eventData: {
@@ -125,6 +123,7 @@ const BrowserSearchPanel = (props: Props) => {
               reason: 'module_not_loaded',
             },
           })
+          handleCreateIndexPanel(true)
         } else if (!hasMinimumRedisearchVersion) {
           setIsVersionModalOpen(true)
           sendEventTelemetry({
@@ -164,14 +163,6 @@ const BrowserSearchPanel = (props: Props) => {
     localStorageService.set(BrowserStorageItem.browserSearchMode, mode)
   }
 
-  const hidePopover = useCallback(() => {
-    setIsPopoverOpen(false)
-  }, [])
-
-  const showPopover = useCallback(() => {
-    setIsPopoverOpen(true)
-  }, [])
-
   const hideVersionModal = useCallback(() => {
     setIsVersionModalOpen(false)
   }, [])
@@ -203,20 +194,6 @@ const BrowserSearchPanel = (props: Props) => {
 
   return (
     <div className={styles.content}>
-      <Modal
-        open={isPopoverOpen}
-        onCancel={hidePopover}
-        className={styles.moduleNotLoaded}
-        content={
-          <ModuleNotLoaded
-            moduleName={RedisDefaultModules.Search}
-            type="browser"
-            id="0"
-            onClose={hidePopover}
-          />
-        }
-        title={null}
-      />
       <Modal
         open={isVersionModalOpen}
         onCancel={hideVersionModal}

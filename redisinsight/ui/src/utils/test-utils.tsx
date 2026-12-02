@@ -58,6 +58,7 @@ import { initialState as initialStateWBResults } from 'uiSrc/slices/workbench/wb
 import { initialState as initialStateWBETutorials } from 'uiSrc/slices/workbench/wb-tutorials'
 import { initialState as initialStateWBECustomTutorials } from 'uiSrc/slices/workbench/wb-custom-tutorials'
 import { initialState as initialStateSearchAndQuery } from 'uiSrc/slices/search/searchAndQuery'
+import { initialState as initialStateSearchIndexes } from 'uiSrc/slices/search/searchIndexes'
 import { initialState as initialStateCreateRedisButtons } from 'uiSrc/slices/content/create-redis-buttons'
 import { initialState as initialStateGuideLinks } from 'uiSrc/slices/content/guide-links'
 import { initialState as initialStateSlowLog } from 'uiSrc/slices/analytics/slowlog'
@@ -154,6 +155,7 @@ const initialStateDefault: RootState = {
   },
   search: {
     query: cloneDeep(initialStateSearchAndQuery),
+    indexes: cloneDeep(initialStateSearchIndexes),
   },
   content: {
     createRedisButtons: cloneDeep(initialStateCreateRedisButtons),

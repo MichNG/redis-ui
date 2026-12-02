@@ -4,8 +4,10 @@ import {
   redisearchListSelector,
   fetchRedisearchListAction,
 } from 'uiSrc/slices/browser/redisearch'
+import { fetchSearchIndexesAction } from 'uiSrc/slices/search/searchIndexes'
 import { connectedInstanceSelector } from 'uiSrc/slices/instances/instances'
 import { isRedisearchAvailable, bufferToString } from 'uiSrc/utils'
+import { useSearchCapabilities } from '../useSearchCapabilities'
 import { useRedisearchListData } from './useRedisearchListData'
 
 jest.mock('uiSrc/slices/hooks', () => ({
@@ -17,6 +19,15 @@ jest.mock('uiSrc/slices/hooks', () => ({
 jest.mock('uiSrc/slices/browser/redisearch', () => ({
   redisearchListSelector: jest.fn(),
   fetchRedisearchListAction: jest.fn(() => ({ type: 'FETCH_REDISEARCH_LIST' })),
+}))
+
+jest.mock('uiSrc/slices/search/searchIndexes', () => ({
+  searchIndexesSelector: jest.fn(),
+  fetchSearchIndexesAction: jest.fn(() => ({ type: 'FETCH_SEARCH_INDEXES' })),
+}))
+
+jest.mock('../useSearchCapabilities', () => ({
+  useSearchCapabilities: jest.fn(),
 }))
 
 jest.mock('uiSrc/slices/instances/instances', () => ({
@@ -33,10 +44,15 @@ describe('useRedisearchListData', () => {
   const mockUseSelector = useAppSelector as jest.Mock
   const mockUseDispatch = useAppDispatch as jest.Mock
   const mockIsRedisearchAvailable = isRedisearchAvailable as jest.Mock
+  const mockUseSearchCapabilities = useSearchCapabilities as jest.Mock
 
   beforeEach(() => {
     jest.clearAllMocks()
     mockUseDispatch.mockReturnValue(mockDispatch)
+    // Engine must be known before the list is fetched (D-10 gating).
+    mockUseSearchCapabilities.mockReturnValue({
+      capabilities: { engine: 'rqe' },
+    })
   })
 
   const setupMocks = (
@@ -110,13 +126,18 @@ describe('useRedisearchListData', () => {
     expect(mockDispatch).not.toHaveBeenCalled()
   })
 
-  it('should not dispatch action when redisearch module is not available', () => {
+  it('should dispatch the unified index list also when the redisearch module is absent (native engine)', async () => {
     setupMocks({ loading: false, data: [] }, { modules: [], host: 'localhost' })
     mockIsRedisearchAvailable.mockReturnValue(false)
+    mockUseSearchCapabilities.mockReturnValue({
+      capabilities: { engine: 'native' },
+    })
 
     renderHook(() => useRedisearchListData())
 
-    expect(mockDispatch).not.toHaveBeenCalled()
+    await waitFor(() => {
+      expect(mockDispatch).toHaveBeenCalledWith(fetchSearchIndexesAction())
+    })
   })
 
   it('should convert data to string data', () => {

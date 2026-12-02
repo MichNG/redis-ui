@@ -7,6 +7,7 @@ import { DatabaseAnalysisModule } from 'src/modules/database-analysis/database-a
 import { BulkActionsModule } from 'src/modules/bulk-actions/bulk-actions.module';
 import { DatabaseRecommendationModule } from 'src/modules/database-recommendation/database-recommendation.module';
 import { QueryLibraryModule } from 'src/modules/query-library/query-library.module';
+import { SearchModule } from 'src/modules/search/search.module';
 
 export const routes = [
   {
@@ -47,6 +48,10 @@ export const routes = [
       {
         path: '/:dbInstance',
         module: QueryLibraryModule,
+      },
+      {
+        path: '/:dbInstance',
+        module: SearchModule,
       },
     ],
   },

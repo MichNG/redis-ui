@@ -1,19 +1,31 @@
-import React, { useState } from 'react'
+import React, { useContext, useState } from 'react'
 import { SignoutIcon } from '@redis-ui/icons'
 
-import { useAppSelector } from 'uiSrc/slices/hooks'
+import { useAppDispatch, useAppSelector } from 'uiSrc/slices/hooks'
 import { authSelector } from 'uiSrc/slices/auth/auth'
+import { updateUserConfigSettingsAction } from 'uiSrc/slices/user/user-settings'
 import { buildAuthLogoutUrl } from 'uiSrc/constants/api'
+import { Theme } from 'uiSrc/constants'
+import { ThemeContext } from 'uiSrc/contexts/themeContext'
 import { Menu } from 'uiSrc/components/base/layout/menu'
 import { ProfileIcon } from 'uiSrc/components/base/layout/profile-icon/ProfileIcon'
 import { OutsideClickDetector } from 'uiSrc/components/base/utils'
+import { useTranslation } from 'uiSrc/i18n'
 
 /**
  * User menu for OIDC sessions: shows the signed-in username and their effective
- * roles, and signs the user out of both RedisInsight and the IdP session.
+ * roles, lets the user switch the UI colour theme, and signs the user out of
+ * both RedisInsight and the IdP session.
+ *
+ * The theme choice is written to the **user's own** settings row (the server
+ * keys settings by user id), so it is a property of the profile and is never
+ * inherited by the next user who signs in.
  */
 export const OidcUserProfile = () => {
   const { user } = useAppSelector(authSelector)
+  const { t } = useTranslation()
+  const dispatch = useAppDispatch()
+  const { theme, changeTheme } = useContext(ThemeContext)
   const [isProfileOpen, setIsProfileOpen] = useState(false)
 
   if (!user) {
@@ -35,6 +47,14 @@ export const OidcUserProfile = () => {
   }
 
   const handleToggleProfile = () => setIsProfileOpen((value) => !value)
+
+  const handleSelectTheme = (nextTheme: Theme) => {
+    if (theme === nextTheme) {
+      return
+    }
+    changeTheme(nextTheme)
+    dispatch(updateUserConfigSettingsAction({ theme: nextTheme }))
+  }
 
   return (
     <OutsideClickDetector onOutsideClick={() => setIsProfileOpen(false)}>
@@ -78,6 +98,25 @@ export const OidcUserProfile = () => {
                 data-testid="profile-roles"
               />
             )}
+            <Menu.Content.Separator />
+            <Menu.Content.Label
+              text={t('instanceHeader.theme')}
+              data-testid="profile-theme-label"
+            />
+            <Menu.Content.Item
+              role="presentation"
+              text={t('instanceHeader.themeLight')}
+              selected={theme === Theme.Light}
+              onSelect={() => handleSelectTheme(Theme.Light)}
+              data-testid="profile-theme-light"
+            />
+            <Menu.Content.Item
+              role="presentation"
+              text={t('instanceHeader.themeDark')}
+              selected={theme === Theme.Dark}
+              onSelect={() => handleSelectTheme(Theme.Dark)}
+              data-testid="profile-theme-dark"
+            />
             <Menu.Content.Separator />
             <Menu.Content.Item
               role="presentation"

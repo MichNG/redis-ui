@@ -22,6 +22,20 @@ export const RBAC_RESOURCES = {
   sentinel: ['view', 'discover', 'create'],
   certificate: ['view', 'create', 'delete'],
   browser: ['view', 'create', 'edit', 'delete'],
+  // Search workspace / query engine. Kept separate from `browser` because
+  // "may search an index" and "may read/write keys" are different grants:
+  // a viewer may be allowed to query an index but not to create or drop it.
+  search: [
+    'view',
+    'query',
+    'create',
+    'delete',
+    'rebuild',
+    'explain',
+    'profile',
+    'export',
+    'save_query',
+  ],
   workbench: ['view', 'execute'],
   pubsub: ['view', 'publish'],
   profiler: ['view', 'start', 'stop'],

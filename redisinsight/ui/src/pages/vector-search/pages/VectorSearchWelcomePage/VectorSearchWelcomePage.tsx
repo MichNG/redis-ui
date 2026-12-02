@@ -6,6 +6,7 @@ import { isVectorSearchEnhancementsEnabledSelector } from 'uiSrc/slices/app/feat
 
 import { WelcomeScreen } from '../../components/welcome-screen'
 import { useVectorSearch } from '../../context/vector-search'
+import { useSearchCapabilities } from '../../hooks'
 import { SearchTelemetrySource } from '../../telemetry.constants'
 
 /**
@@ -22,9 +23,11 @@ export const VectorSearchWelcomePage = () => {
     hasExistingKeysLoading,
     hasExistingKeysError,
   } = useVectorSearch()
+  const { capabilities } = useSearchCapabilities()
   const enhancementsEnabled = useAppSelector(
     isVectorSearchEnhancementsEnabledSelector,
   )
+  const isNative = capabilities?.engine === 'native'
 
   const handleTrySampleData = useCallback(
     () => openPickSampleDataModal(SearchTelemetrySource.Welcome),
@@ -54,6 +57,7 @@ export const VectorSearchWelcomePage = () => {
           : t('vectorSearch.welcome.useMyDatabaseLegacy')
       }
       useMyDatabaseDisabled={useMyDatabaseDisabled}
+      showSampleData={!isNative}
     />
   )
 }

@@ -70,6 +70,16 @@ export class RedisNodeInfoResponse {
   databases?: number;
 
   @ApiPropertyOptional({
+    description:
+      'Logical database indexes that are really addressable on this server/cluster. ' +
+      'Derived from the live `databases` server configuration for standalone/sentinel ' +
+      'and fixed to [0] for Redis Cluster (SELECT is unavailable there).',
+    type: Number,
+    isArray: true,
+  })
+  dbIndexes?: number[];
+
+  @ApiPropertyOptional({
     description: 'Total number of bytes allocated by Redis using',
     type: Number,
   })

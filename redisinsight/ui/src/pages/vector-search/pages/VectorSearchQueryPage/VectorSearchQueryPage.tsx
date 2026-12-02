@@ -34,21 +34,13 @@ export const VectorSearchQueryPage = () => {
     }
   }, [location.search])
 
-  const { loading, error, stringData: indexes } = useRedisearchListData()
+  const {
+    loading,
+    error,
+    stringData: indexes,
+  } = useRedisearchListData()
 
   const decodedIndexName = decodeIndexNameFromUrl(indexName)
-
-  useEffect(() => {
-    if (loading !== false || error) {
-      return
-    }
-
-    const indexExists = indexes.some((name) => name === decodedIndexName)
-
-    if (!indexExists) {
-      history.push(Pages.vectorSearch(instanceId))
-    }
-  }, [loading, error, indexes, decodedIndexName, instanceId, history])
 
   const indexOptions: RiSelectOption[] = useMemo(
     () =>

@@ -51,7 +51,10 @@ export const VectorSearchPage = () => {
     `${formatLongName(connectedInstanceName, 33, 0, '...')} ${getDbIndex(db)} - Search`,
   )
 
-  if (indexesLoading !== false) {
+  // Only block on the *initial* load. Once we have indexes, a background
+  // refresh must not swap the page for a loader (that unmounts the list and
+  // re-triggers the list fetch, looping forever).
+  if (indexesLoading && indexes.length === 0) {
     return (
       <S.PageWrapper
         data-testid="vector-search-page--loading"

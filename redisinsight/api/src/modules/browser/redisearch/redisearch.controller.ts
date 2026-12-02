@@ -20,9 +20,7 @@ import {
   KeyIndexesDto,
   KeyIndexesResponse,
   ListRedisearchIndexesResponse,
-  SearchRedisearchDto,
 } from 'src/modules/browser/redisearch/dto';
-import { GetKeysWithDetailsResponse } from 'src/modules/browser/keys/dto';
 import { RedisearchService } from 'src/modules/browser/redisearch/redisearch.service';
 import { KeyIndexesService } from 'src/modules/browser/redisearch/key-indexes.service';
 import { ClientMetadata } from 'src/common/models';
@@ -48,7 +46,7 @@ export class RedisearchController extends BrowserBaseController {
   @ApiOkResponse({ type: ListRedisearchIndexesResponse })
   @ApiRedisParams()
   @ApiQueryRedisStringEncoding()
-  @RequirePermissions({ resource: 'browser', actions: ['view'] })
+  @RequirePermissions({ resource: 'search', actions: ['view'] })
   async list(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
   ): Promise<ListRedisearchIndexesResponse> {
@@ -60,7 +58,7 @@ export class RedisearchController extends BrowserBaseController {
   @ApiRedisParams()
   @HttpCode(201)
   @ApiBody({ type: CreateRedisearchIndexDto })
-  @RequirePermissions({ resource: 'browser', actions: ['create'] })
+  @RequirePermissions({ resource: 'search', actions: ['create'] })
   async createIndex(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: CreateRedisearchIndexDto,
@@ -68,25 +66,15 @@ export class RedisearchController extends BrowserBaseController {
     return this.service.createIndex(clientMetadata, dto);
   }
 
-  @Post('search')
-  @HttpCode(200)
-  @ApiOperation({ description: 'Search for keys in index' })
-  @ApiOkResponse({ type: GetKeysWithDetailsResponse })
-  @ApiRedisParams()
-  @ApiQueryRedisStringEncoding()
-  @RequirePermissions({ resource: 'browser', actions: ['view'] })
-  async search(
-    @BrowserClientMetadata() clientMetadata: ClientMetadata,
-    @Body() dto: SearchRedisearchDto,
-  ): Promise<GetKeysWithDetailsResponse> {
-    return this.service.search(clientMetadata, dto);
-  }
-
   @Post('info')
   @HttpCode(200)
   @ApiOperation({ description: 'Get index info' })
   @ApiOkResponse({ type: IndexInfoDto })
-  @RequirePermissions({ resource: 'browser', actions: ['view'] })
+  @RequirePermissions({
+    resource: 'search',
+    actions: ['view'],
+    valueFrom: 'body.index',
+  })
   async info(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: IndexInfoRequestBodyDto,
@@ -97,7 +85,11 @@ export class RedisearchController extends BrowserBaseController {
   @Delete('')
   @HttpCode(204)
   @ApiOperation({ description: 'Delete index' })
-  @RequirePermissions({ resource: 'browser', actions: ['delete'] })
+  @RequirePermissions({
+    resource: 'search',
+    actions: ['delete'],
+    valueFrom: 'body.index',
+  })
   async delete(
     @BrowserClientMetadata() clientMetadata: ClientMetadata,
     @Body() dto: IndexDeleteRequestBodyDto,

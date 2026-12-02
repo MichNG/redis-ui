@@ -13,6 +13,7 @@ import {
 } from './QueryEditor.utils'
 import * as S from './QueryEditor.styles'
 import { SaveIcon } from 'uiSrc/components/base/icons'
+import { useSearchCapabilities } from 'uiSrc/pages/vector-search/hooks/useSearchCapabilities'
 
 interface VectorSearchActionsProps {
   onSaveClick?: () => void
@@ -35,20 +36,27 @@ export const VectorSearchActions = ({
 }: VectorSearchActionsProps) => {
   const { t } = useTranslation()
   const { query, isLoading, onSubmit } = useQueryEditorContext()
+  const { capabilities } = useSearchCapabilities()
+  // Only the built-in engine lacks Explain/Profile; unknown capabilities must
+  // not disable the tools (backwards compatible, and avoids a flash on load).
+  const isNative = capabilities?.engine === 'native'
+  const supportsPlanTools = !isNative
 
   const parsed = useMemo(() => parseExplainableCommand(query), [query])
   const hasValidCommand = !!parsed
-  const isExplainEnabled = hasValidCommand && !isLoading
+  const isExplainEnabled = hasValidCommand && !isLoading && supportsPlanTools
 
   const hasQuery = !!query.trim()
   const isSaveEnabled = hasQuery && !isLoading
 
   const disabledReason = useMemo(() => {
+    if (!supportsPlanTools)
+      return 'Explain and Profile require Redis Query Engine, which is not available for this database.'
     if (!hasValidCommand)
       return t('vectorSearch.query.editor.tooltip.disabledNoQuery')
     if (isLoading) return t('vectorSearch.query.editor.tooltip.disabledLoading')
     return undefined
-  }, [hasValidCommand, isLoading, t])
+  }, [supportsPlanTools, hasValidCommand, isLoading, t])
 
   const handleExplain = () => {
     if (!parsed) return

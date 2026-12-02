@@ -15,6 +15,10 @@ import {
 import { CommandExecutionStatus } from 'uiSrc/slices/interfaces/cli'
 import { addMessageNotification } from 'uiSrc/slices/app/notifications'
 import { fetchRedisearchListAction } from 'uiSrc/slices/browser/redisearch'
+import {
+  createSearchIndexAction,
+  fetchSearchIndexesAction,
+} from 'uiSrc/slices/search/searchIndexes'
 import CommandsHistoryService from 'uiSrc/services/commands-history/commandsHistoryService'
 
 import { IndexField } from '../../components/index-details/IndexDetails.types'
@@ -23,6 +27,7 @@ import {
   useCreateIndexCommand,
   useCreateIndexFlow,
   useIndexNameValidation,
+  useSearchCapabilities,
 } from '../../hooks'
 import {
   getFieldsBySampleData,
@@ -93,6 +98,8 @@ export const CreateIndexPageProvider = ({
 
   const history = useHistory()
   const dispatch = useAppDispatch()
+  const { capabilities } = useSearchCapabilities()
+  const isNative = capabilities?.engine === 'native'
 
   // --- Sample data mode hooks (only meaningful when isSampleData) ---
   const { command: sampleCommand } = useCreateIndexCommand(sampleData)
@@ -227,7 +234,63 @@ export const CreateIndexPageProvider = ({
   const [existingDataLoading, setExistingDataLoading] = useState(false)
 
   const handleCreateExistingDataIndex = useCallback(async () => {
-    if (!dynamicCommand || isCreateDisabled) return
+    if (isCreateDisabled) return
+
+    if (isNative) {
+      setExistingDataLoading(true)
+      try {
+        await dispatch(
+          createSearchIndexAction(
+            {
+              name: indexName.trim(),
+              prefixes: indexPrefix ? [indexPrefix] : [],
+              keyType,
+              schema: selectedFields.map((field) => ({
+                name: field.name,
+                type: field.type,
+              })),
+            },
+            () => {
+              sendEventTelemetry({
+                event: TelemetryEvent.SEARCH_INDEX_CREATED,
+                eventData: {
+                  databaseId: instanceId,
+                  data_source: mode,
+                  number_of_indexed_fields: selectedFields.length,
+                  field_types: getFieldTypeSummary(selectedFields),
+                  fields_modified: isFieldsDirty,
+                  key_type: keyType,
+                },
+              })
+              dispatch(fetchSearchIndexesAction())
+              dispatch(
+                addMessageNotification(createIndexNotifications.indexCreated()),
+              )
+              history.push(
+                Pages.vectorSearchQuery(
+                  instanceId,
+                  encodeIndexNameForUrl(indexName.trim()),
+                ),
+              )
+            },
+            () => {
+              dispatch(
+                addMessageNotification(createIndexNotifications.createFailed()),
+              )
+              sendEventTelemetry({
+                event: TelemetryEvent.SEARCH_CREATE_INDEX_ERROR,
+                eventData: { databaseId: instanceId, data_source: mode },
+              })
+            },
+          ),
+        )
+      } finally {
+        setExistingDataLoading(false)
+      }
+      return
+    }
+
+    if (!dynamicCommand) return
 
     setExistingDataLoading(true)
     try {
@@ -296,6 +359,8 @@ export const CreateIndexPageProvider = ({
     isFieldsDirty,
     instanceId,
     indexName,
+    indexPrefix,
+    isNative,
     commandsHistoryService,
     dispatch,
     history,
@@ -330,6 +395,16 @@ export const CreateIndexPageProvider = ({
 
   const handleCreateIndex = useCallback(() => {
     if (isSampleData && sampleData) {
+      if (isNative) {
+        dispatch(
+          addMessageNotification(
+            createIndexNotifications.createFailed(
+              'Sample data requires Redis Query Engine. Create an index from existing data instead.',
+            ),
+          ),
+        )
+        return
+      }
       createSampleIndexFlow(instanceId, sampleData, {
         onSuccess: onSampleIndexCreated,
         onError: onSampleIndexError,
@@ -340,6 +415,8 @@ export const CreateIndexPageProvider = ({
   }, [
     isSampleData,
     sampleData,
+    isNative,
+    dispatch,
     createSampleIndexFlow,
     instanceId,
     onSampleIndexCreated,

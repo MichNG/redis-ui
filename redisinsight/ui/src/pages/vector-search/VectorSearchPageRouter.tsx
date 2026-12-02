@@ -5,7 +5,11 @@ import { Loader } from 'uiSrc/components/base/display'
 
 import { VectorSearchPageRouterProps } from './VectorSearchPageRouter.types'
 import { VectorSearchProvider } from './context/vector-search'
-import { useRedisInstanceCompatibility, useLastViewedPage } from './hooks'
+import {
+  useRedisInstanceCompatibility,
+  useLastViewedPage,
+  useSearchCapabilities,
+} from './hooks'
 import { RqeNotAvailable } from './components/rqe-not-available'
 import { VersionNotSupported } from './components/version-not-supported'
 import * as S from './pages/styles'
@@ -19,12 +23,21 @@ import * as S from './pages/styles'
 export const VectorSearchPageRouter = ({
   routes,
 }: VectorSearchPageRouterProps) => {
+  const {
+    capabilities,
+    loading: capabilitiesLoading,
+    error: capabilitiesError,
+  } = useSearchCapabilities()
   const { hasRedisearch, hasMinimumRedisearchVersion, loading } =
     useRedisInstanceCompatibility()
 
   useLastViewedPage()
 
-  if (loading !== false) {
+  // Only block on the *initial* load. Once capabilities are known, a
+  // background re-fetch (e.g. after switching database) must not unmount the
+  // mounted subtree — doing so would remount every child hook, re-trigger its
+  // fetch and re-enter this gate forever (the search-tab request loop).
+  if (capabilitiesLoading && !capabilities && !capabilitiesError) {
     return (
       <S.PageWrapper
         data-testid="vector-search-page--loading"
@@ -36,15 +49,54 @@ export const VectorSearchPageRouter = ({
     )
   }
 
-  if (hasMinimumRedisearchVersion === false) {
+  // The built-in engine has no Redis-version/RQE prerequisite: the workspace is
+  // always available, it just has a different capability set (no aggregate/
+  // explain/profile/vector). Only the RQE path keeps the compatibility gates.
+  const isNative = capabilities?.engine === 'native'
+
+  if (!capabilities && !capabilitiesError) {
     return (
-      <S.PageWrapper data-testid="vector-search-page--version-not-supported">
-        <VersionNotSupported />
+      <S.PageWrapper
+        data-testid="vector-search-page--loading"
+        align="center"
+        justify="center"
+      >
+        <Loader size="xl" data-testid="vector-search-loader" />
       </S.PageWrapper>
     )
   }
 
-  if (hasRedisearch === false) {
+  if (!isNative) {
+    if (loading !== false) {
+      return (
+        <S.PageWrapper
+          data-testid="vector-search-page--loading"
+          align="center"
+          justify="center"
+        >
+          <Loader size="xl" data-testid="vector-search-loader" />
+        </S.PageWrapper>
+      )
+    }
+
+    if (hasMinimumRedisearchVersion === false) {
+      return (
+        <S.PageWrapper data-testid="vector-search-page--version-not-supported">
+          <VersionNotSupported />
+        </S.PageWrapper>
+      )
+    }
+
+    if (hasRedisearch === false) {
+      return (
+        <S.PageWrapper data-testid="vector-search-page--rqe-not-available">
+          <RqeNotAvailable />
+        </S.PageWrapper>
+      )
+    }
+  }
+
+  if (!capabilities && capabilitiesError) {
     return (
       <S.PageWrapper data-testid="vector-search-page--rqe-not-available">
         <RqeNotAvailable />

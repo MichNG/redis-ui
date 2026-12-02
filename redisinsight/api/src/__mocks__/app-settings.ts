@@ -18,6 +18,7 @@ export const mockSettings = Object.assign(new Settings(), {
 
 export const mockSettingsEntity = Object.assign(new SettingsEntity(), {
   id: mockSettings.id,
+  userId: mockUserId,
   data: JSON.stringify(mockSettings.data),
 });
 

@@ -55,6 +55,20 @@ export class QueryLibraryEntity {
   @Expose()
   query: string;
 
+  /**
+   * Identity that created the item. Items with a null owner are legacy rows
+   * from before per-user query libraries and are treated as readable legacy
+   * data. New items are always stamped with the creator's id (GAP-30).
+   */
+  @Column({ nullable: true })
+  @Expose()
+  ownerUserId?: string;
+
+  /** When true the item is visible to every user of the database (e.g. samples). */
+  @Column({ nullable: false, default: false })
+  @Expose()
+  shared: boolean;
+
   @Column({ nullable: true })
   encryption: string;
 

@@ -7,10 +7,9 @@ import { useTranslation } from 'uiSrc/i18n'
 import { BrowserStorageItem, Pages } from 'uiSrc/constants'
 import { bufferToString, stringToBuffer } from 'uiSrc/utils'
 import { encodeIndexNameForUrl } from 'uiSrc/pages/vector-search/utils'
-import {
-  deleteRedisearchIndexAction,
-  redisearchListSelector,
-} from 'uiSrc/slices/browser/redisearch'
+import { deleteRedisearchIndexAction } from 'uiSrc/slices/browser/redisearch'
+import { deleteSearchIndexAction } from 'uiSrc/slices/search/searchIndexes'
+import { useSearchCapabilities } from '../useSearchCapabilities'
 import { SearchMode } from 'uiSrc/slices/interfaces/keys'
 import { changeSearchMode } from 'uiSrc/slices/browser/keys'
 import {
@@ -28,6 +27,7 @@ import { localStorageService } from 'uiSrc/services'
 
 import { IndexListAction } from '../../components/index-list/IndexList.types'
 import { useIndexListData } from '../useIndexListData'
+import { useRedisearchListData } from '../useRedisearchListData'
 
 export const useListContent = (search = '') => {
   const { t } = useTranslation()
@@ -35,8 +35,10 @@ export const useListContent = (search = '') => {
   const history = useHistory()
   const { instanceId } = useParams<{ instanceId: string }>()
 
-  const { data: rawIndexes } = useAppSelector(redisearchListSelector)
+  const { data: rawIndexes } = useRedisearchListData()
   const { id: databaseId } = useAppSelector(connectedInstanceSelector)
+  const { capabilities } = useSearchCapabilities()
+  const isNative = capabilities?.engine === 'native'
   const indexes = useMemo(
     () => rawIndexes.map((index) => bufferToString(index)),
     [rawIndexes],
@@ -136,20 +138,26 @@ export const useListContent = (search = '') => {
 
     const indexName = pendingDeleteIndex
 
-    dispatch(
-      deleteRedisearchIndexAction(
-        { index: stringToBuffer(indexName) },
-        async () => {
-          sendEventTelemetry({
-            event: TelemetryEvent.SEARCH_INDEX_DELETED,
-            eventData: { databaseId: instanceId },
-          })
-          await cleanupQueryLibrary(indexName)
-        },
-      ),
-    )
+    const onDeleted = async () => {
+      sendEventTelemetry({
+        event: TelemetryEvent.SEARCH_INDEX_DELETED,
+        eventData: { databaseId: instanceId },
+      })
+      await cleanupQueryLibrary(indexName)
+    }
+
+    if (isNative) {
+      dispatch(deleteSearchIndexAction(indexName, onDeleted))
+    } else {
+      dispatch(
+        deleteRedisearchIndexAction(
+          { index: stringToBuffer(indexName) },
+          onDeleted,
+        ),
+      )
+    }
     setPendingDeleteIndex(null)
-  }, [dispatch, cleanupQueryLibrary, instanceId, pendingDeleteIndex])
+  }, [dispatch, cleanupQueryLibrary, instanceId, pendingDeleteIndex, isNative])
 
   const handleCloseDelete = useCallback(() => {
     setPendingDeleteIndex(null)

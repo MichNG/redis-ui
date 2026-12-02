@@ -14,6 +14,9 @@ export interface WelcomeScreenProps {
   useMyDatabaseDisabled?: {
     tooltip: string
   }
+
+  /** Hide the sample-data action when the engine cannot create vector sample indexes. */
+  showSampleData?: boolean
 }
 
 export interface Feature {

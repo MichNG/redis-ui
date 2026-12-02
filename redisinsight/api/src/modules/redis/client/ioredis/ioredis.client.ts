@@ -100,9 +100,18 @@ export abstract class IoredisClient extends RedisClient {
     commands: RedisClientCommand[],
     options?: IRedisClientCommandOptions,
   ): Promise<Array<[Error | null, RedisClientCommandReply]>> {
-    let batch = commands.map((command) =>
-      IoredisClient.prepareCommandArgs(command),
-    );
+    let batch = commands.map((command) => {
+      const prepared = IoredisClient.prepareCommandArgs(command);
+      // ioredis resolves pipeline commands as `this[commandName]` where the
+      // command name must be the lowercase method name (e.g. `hgetall`, not
+      // `HGETALL`). Callers pass raw Redis command names (often uppercase), so
+      // normalise the first token -- otherwise `this[commandName]` is undefined
+      // and ioredis throws `Cannot read properties of undefined (reading 'apply')`.
+      if (prepared.length) {
+        prepared[0] = String(prepared[0]).toLowerCase();
+      }
+      return prepared;
+    });
 
     if (options?.unknownCommands) {
       batch = commands.map((command) => ['call', ...command]) as string[][];

@@ -25,6 +25,22 @@ import {
 } from 'src/modules/redis/client';
 import { SessionMetadata } from 'src/common/models';
 
+/**
+ * Build the list of addressable logical database indexes for a single node.
+ *
+ * `databases` comes from the live server configuration (`CONFIG GET databases`)
+ * and can be widened by the operator, so the list must be derived here instead
+ * of being assumed to be `0..15`. A malformed/absent value degrades to `[0]`,
+ * which is always valid.
+ */
+export const buildDbIndexes = (databases?: number): number[] => {
+  const count =
+    Number.isInteger(databases) && (databases as number) > 0
+      ? (databases as number)
+      : 1;
+  return Array.from({ length: count }, (_, index) => index);
+};
+
 @Injectable()
 export class DatabaseInfoProvider {
   constructor(private readonly featureService: FeatureService) {}
@@ -245,6 +261,7 @@ export class DatabaseInfoProvider {
       return {
         version: serverInfo?.redis_version,
         databases,
+        dbIndexes: buildDbIndexes(databases),
         role: get(replicationInfo, 'role'),
         totalKeys,
         usedMemory: parseInt(get(memoryInfo, 'used_memory'), 10) || undefined,
@@ -292,6 +309,9 @@ export class DatabaseInfoProvider {
       version: cur.version,
       usedMemory: prev.usedMemory + cur.usedMemory,
       totalKeys: prev.totalKeys + cur.totalKeys,
+      // Redis Cluster only ever exposes logical DB 0 (SELECT is not
+      // supported), regardless of the per-node `databases` config value.
+      dbIndexes: [0],
       nodes: prev?.nodes ? [...prev.nodes, cur] : [prev, cur],
     }));
   }

@@ -16,6 +16,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { ApiEndpoint } from 'src/decorators/api-endpoint.decorator';
 import { ApiRedisParams } from 'src/decorators/api-redis-params.decorator';
 import { ClientMetadataParam } from 'src/common/decorators';
+import { RequirePermissions } from 'src/common/decorators/require-permission.decorator';
 import { ClientMetadata } from 'src/common/models';
 import { QueryLibraryService } from './query-library.service';
 import { QueryLibraryItem } from './models/query-library';
@@ -45,6 +46,7 @@ export class QueryLibraryController {
   @Post()
   @UseInterceptors(ClassSerializerInterceptor)
   @ApiRedisParams()
+  @RequirePermissions({ resource: 'search', actions: ['save_query'] })
   async create(
     @ClientMetadataParam() clientMetadata: ClientMetadata,
     @Body() dto: CreateQueryLibraryItemDto,
@@ -70,6 +72,7 @@ export class QueryLibraryController {
   @Get()
   @UseInterceptors(ClassSerializerInterceptor)
   @ApiRedisParams()
+  @RequirePermissions({ resource: 'search', actions: ['view'] })
   async list(
     @ClientMetadataParam() clientMetadata: ClientMetadata,
     @Query() filter: QueryLibraryFilterDto,
@@ -94,6 +97,7 @@ export class QueryLibraryController {
   @Get('/:id')
   @UseInterceptors(ClassSerializerInterceptor)
   @ApiRedisParams()
+  @RequirePermissions({ resource: 'search', actions: ['view'] })
   async getOne(
     @ClientMetadataParam() clientMetadata: ClientMetadata,
     @Param('id') id: string,
@@ -118,6 +122,7 @@ export class QueryLibraryController {
   @Patch('/:id')
   @UseInterceptors(ClassSerializerInterceptor)
   @ApiRedisParams()
+  @RequirePermissions({ resource: 'search', actions: ['save_query'] })
   async update(
     @ClientMetadataParam() clientMetadata: ClientMetadata,
     @Param('id') id: string,
@@ -137,6 +142,7 @@ export class QueryLibraryController {
   })
   @Delete('/:id')
   @ApiRedisParams()
+  @RequirePermissions({ resource: 'search', actions: ['save_query'] })
   async delete(
     @ClientMetadataParam() clientMetadata: ClientMetadata,
     @Param('id') id: string,
@@ -162,6 +168,7 @@ export class QueryLibraryController {
   @Post('/seed')
   @UseInterceptors(ClassSerializerInterceptor)
   @ApiRedisParams()
+  @RequirePermissions({ resource: 'search', actions: ['save_query'] })
   async seed(
     @ClientMetadataParam() clientMetadata: ClientMetadata,
     @Body() dto: SeedQueryLibraryDto,

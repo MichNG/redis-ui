@@ -156,6 +156,10 @@ export function useNavigation() {
           isActivePage: isVectorSearchPath(),
           iconType: SlowLogIcon,
           onboard: ONBOARDING_FEATURES.VECTOR_SEARCH_PAGE,
+          permission: {
+            resource: PermissionResource.Search,
+            action: PermissionAction.View,
+          },
         },
         {
           tooltipText: t('navigation.page.workbench.tooltip'),

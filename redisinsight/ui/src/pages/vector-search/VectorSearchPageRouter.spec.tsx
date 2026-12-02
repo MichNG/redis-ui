@@ -4,9 +4,14 @@ import { cleanup, render, screen } from 'uiSrc/utils/test-utils'
 import { IRoute, Pages } from 'uiSrc/constants'
 import { VectorSearchPageRouter } from './VectorSearchPageRouter'
 import { useRedisInstanceCompatibility } from './hooks/useRedisInstanceCompatibility'
+import { useSearchCapabilities } from './hooks/useSearchCapabilities'
 
 jest.mock('./hooks/useRedisInstanceCompatibility', () => ({
   useRedisInstanceCompatibility: jest.fn(),
+}))
+
+jest.mock('./hooks/useSearchCapabilities', () => ({
+  useSearchCapabilities: jest.fn(),
 }))
 
 jest.mock('./hooks/useLastViewedPage', () => ({
@@ -36,9 +41,15 @@ const renderComponent = () =>
 describe('VectorSearchPageRouter', () => {
   const mockUseRedisInstanceCompatibility =
     useRedisInstanceCompatibility as jest.Mock
+  const mockUseSearchCapabilities = useSearchCapabilities as jest.Mock
 
   beforeEach(() => {
     cleanup()
+    mockUseSearchCapabilities.mockReturnValue({
+      capabilities: { engine: 'rqe' },
+      loading: false,
+      error: '',
+    })
     mockUseRedisInstanceCompatibility.mockReturnValue({
       loading: false,
       hasRedisearch: true,
