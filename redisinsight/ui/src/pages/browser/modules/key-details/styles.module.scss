@@ -33,15 +33,19 @@
   border-bottom-width: 1px !important;
 }
 
-:global(.key-details-body) {
-  position: relative;
-  height: calc(100% - 144px);
-}
-
-// 108px is the key details header height
+// `.key-details-body` is a flex item of the key-details wrapper (a flex column
+// containing the header, an optional subheader and the body). Sizing it with a
+// hard-coded subtraction (`calc(100% - 144px)`) only works for one exact header
+// + subheader height; types without a subheader (the ReJSON tree) or with a
+// differently sized header get a body that is either too short (dead space
+// below the scroll area) or taller than the panel (the bottom of the scroll
+// area, and its scrollbar, gets clipped). Let it flex-fill the remaining space
+// instead so every key type can scroll its view mode.
+:global(.key-details-body),
 :global(.key-details-body-monaco-editor) {
   position: relative;
-  height: calc(100% - 108px);
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 :global(.key-details-footer) {

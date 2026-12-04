@@ -5,6 +5,7 @@
   flex: 1;
   flex-direction: column;
   width: 100%;
+  min-height: 0;
   padding: 16px;
   overflow-y: auto;
   overflow-x: auto;
@@ -59,6 +60,7 @@
   font-family: 'Inconsolata', monospace !important;
   letter-spacing: 0.15px;
   flex-grow: 1;
+  min-height: 0;
 
   input {
     width: 100%;
@@ -73,6 +75,7 @@
   letter-spacing: 0.15px;
   flex-grow: 1;
   width: 100%;
+  min-height: 0;
   display: flex;
   flex-direction: column;
 }
